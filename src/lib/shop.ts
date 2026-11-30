@@ -1,0 +1,132 @@
+// Catalogue, settings and order logic shared by the shop and the admin.
+import 'server-only';
+import { randomBytes } from 'crypto';
+import { q, one } from './db';
+
+export const STATES = ['Johor', 'Kedah', 'Kelantan', 'Kuala Lumpur', 'Labuan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Penang', 'Perak', 'Perlis', 'Putrajaya', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu'];
+export const EAST = ['Sabah', 'Sarawak', 'Labuan'];
+export const ORDER_STATUS = ['new', 'confirmed', 'ready', 'shipped', 'completed', 'cancelled'] as const;
+export const PAYMENTS = ['online', 'whatsapp', 'pickup', 'cod'] as const;
+
+export async function getSettings(): Promise<Record<string, string>> {
+  const rows = await q<{ key: string; value: string }>('SELECT key, value FROM settings');
+  return Object.fromEntries(rows.map(r => [r.key, r.value]));
+}
+
+export type Product = {
+  id: number; sku: string; brand: string; category: string; line: string; name_en: string; name_zh: string; name_ms: string;
+  features_en: string; features_zh: string; features_ms: string; image_url: string; price: number; retail_price: number;
+  sided: boolean; stock: number; warranty: string; vehicles: number[];
+};
+
+/** Active products with the price this visitor pays (trade price only for approved trade accounts). */
+export async function catalogue(trade: boolean): Promise<Product[]> {
+  const rows = await q<any>(`SELECT p.*, b.name AS brand, c.key AS category,
+      COALESCE((SELECT json_agg(f.vehicle_id) FROM fitments f WHERE f.product_id = p.id), '[]') AS vehicles
+    FROM products p LEFT JOIN brands b ON b.id = p.brand_id LEFT JOIN categories c ON c.id = p.category_id
+    WHERE p.active ORDER BY p.sort, p.id`);
+  return rows.map(r => ({
+    id: r.id, sku: r.sku, brand: r.brand || '', category: r.category || '', line: r.line, name_en: r.name_en, name_zh: r.name_zh || r.name_en,
+    name_ms: r.name_ms || r.name_en, features_en: r.features_en, features_zh: r.features_zh || r.features_en, features_ms: r.features_ms || r.features_en,
+    image_url: r.image_url, price: trade && r.trade_price > 0 ? r.trade_price : r.retail_price, retail_price: r.retail_price,
+    sided: r.sided, stock: r.stock, warranty: r.warranty, vehicles: typeof r.vehicles === 'string' ? JSON.parse(r.vehicles) : r.vehicles,
+  }));
+}
+
+export async function shopData(trade: boolean) {
+  const [products, vehicles, brands, categories, pickups, settings] = await Promise.all([
+    catalogue(trade),
+    q<{ id: number; make: string; model: string; years: string }>('SELECT id, make, model, years FROM vehicles ORDER BY make, sort, model'),
+    q<{ name: string }>('SELECT name FROM brands WHERE active ORDER BY sort, name'),
+    q<{ key: string; name_en: string; name_zh: string; name_ms: string }>('SELECT key, name_en, name_zh, name_ms FROM categories ORDER BY sort'),
+    q<{ id: number; name: string; address: string; hours: string }>('SELECT id, name, address, hours FROM pickup_points WHERE active ORDER BY sort, id'),
+    getSettings(),
+  ]);
+  const usedCats = new Set(products.map(p => p.category));
+  return {
+    products, vehicles, brands: brands.map(b => b.name).filter(b => products.some(p => p.brand === b)),
+    categories: categories.filter(c => usedCats.has(c.key)), pickups,
+    shipping: { peninsular: +settings.ship_peninsular || 0, east: +settings.ship_east || 0, freeOver: +settings.free_ship_over || 0 },
+    whatsapp: settings.whatsapp || '', notice: settings.notice || '', onlinePayment: billplzEnabled(),
+  };
+}
+
+export function billplzEnabled() { return !!(process.env.BILLPLZ_API_KEY && process.env.BILLPLZ_COLLECTION_ID && process.env.BILLPLZ_X_SIGNATURE); }
+
+export type OrderInput = {
+  items: { id: number; side: string; qty: number }[]; name: string; phone: string; email?: string;
+  fulfilment: 'pickup' | 'deliver'; pickupId?: number; address?: string; state?: string; payment: string; note?: string; lang?: string;
+};
+
+export function shippingFor(fulfilment: string, state: string | undefined, subtotal: number, s: { peninsular: number; east: number; freeOver: number }) {
+  if (fulfilment !== 'deliver') return 0;
+  if (s.freeOver > 0 && subtotal >= s.freeOver) return 0;
+  return EAST.includes(state || '') ? s.east : s.peninsular;
+}
+
+export class OrderError extends Error { }
+
+/** Prices are always recomputed here from the database; the browser's numbers are never trusted. */
+export async function createOrder(input: OrderInput, customer: { id: number } | null) {
+  const trade = !!customer;
+  const name = (input.name || '').trim().slice(0, 120), phone = (input.phone || '').trim().slice(0, 40);
+  if (!name || !phone) throw new OrderError('missing_contact');
+  if (!['pickup', 'deliver'].includes(input.fulfilment)) throw new OrderError('bad_fulfilment');
+  if (!(PAYMENTS as readonly string[]).includes(input.payment)) throw new OrderError('bad_payment');
+  if (input.payment === 'online' && !billplzEnabled()) throw new OrderError('online_unavailable');
+  if (input.payment === 'pickup' && input.fulfilment !== 'pickup') throw new OrderError('bad_payment');
+  if (input.payment === 'cod' && input.fulfilment !== 'deliver') throw new OrderError('bad_payment');
+  if (input.fulfilment === 'deliver' && (!input.address?.trim() || !input.state)) throw new OrderError('missing_address');
+  if (!Array.isArray(input.items) || !input.items.length || input.items.length > 50) throw new OrderError('empty_cart');
+  let pickupId: number | null = null;
+  if (input.fulfilment === 'pickup') {
+    const pp = await one<{ id: number }>('SELECT id FROM pickup_points WHERE id=$1 AND active', [input.pickupId]);
+    if (!pp) throw new OrderError('bad_pickup');
+    pickupId = pp.id;
+  }
+  const prods = await catalogue(trade);
+  const lines = input.items.map(it => {
+    const p = prods.find(x => x.id === Number(it.id));
+    const qty = Math.floor(Number(it.qty));
+    if (!p || !(qty >= 1 && qty <= 999)) throw new OrderError('bad_item');
+    const side = p.sided ? (['L', 'R', 'LR'].includes(it.side) ? it.side : 'LR') : '';
+    const unit = p.price * (side === 'LR' ? 2 : 1);
+    return { p, side, qty, unit, total: unit * qty };
+  });
+  const subtotal = lines.reduce((a, l) => a + l.total, 0);
+  const st = await getSettings();
+  const shipping = shippingFor(input.fulfilment, input.state, subtotal, { peninsular: +st.ship_peninsular || 0, east: +st.ship_east || 0, freeOver: +st.free_ship_over || 0 });
+  const ymd = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuala_Lumpur', year: '2-digit', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).reduce((a, x) => ({ ...a, [x.type]: x.value }), {} as Record<string, string>);
+  const ymdS = `${ymd.year}${ymd.month}${ymd.day}`;
+  const no = `NS${ymdS}-${randomBytes(2).toString('hex').toUpperCase()}${String(Date.now() % 1000).padStart(3, '0')}`;
+  const token = randomBytes(12).toString('hex');
+  const [o] = await q<{ id: number }>(`INSERT INTO orders (no, token, customer_id, name, phone, email, fulfilment, pickup_point_id, address, state, payment, subtotal, shipping, total, is_trade, lang, customer_note)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING id`,
+    [no, token, customer?.id ?? null, name, phone, (input.email || '').trim().slice(0, 120), input.fulfilment, pickupId,
+      input.fulfilment === 'deliver' ? input.address!.trim().slice(0, 400) : '', input.fulfilment === 'deliver' ? input.state : '',
+      input.payment, subtotal, shipping, subtotal + shipping, trade, ['en', 'zh', 'ms'].includes(input.lang || '') ? input.lang : 'en', (input.note || '').trim().slice(0, 500)]);
+  for (const l of lines) {
+    await q('INSERT INTO order_items (order_id, product_id, sku, name, side, qty, unit_price, line_total) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
+      [o.id, l.p.id, l.p.sku, l.p.name_en, l.side, l.qty, l.unit, l.total]);
+  }
+  return { id: o.id, no, token, total: subtotal + shipping };
+}
+
+export async function getOrder(where: 'id' | 'no', v: string | number) {
+  const o = await one<any>(`SELECT o.*, pp.name AS pickup_name, pp.address AS pickup_address, pp.hours AS pickup_hours, c.company
+    FROM orders o LEFT JOIN pickup_points pp ON pp.id = o.pickup_point_id LEFT JOIN customers c ON c.id = o.customer_id WHERE o.${where} = $1`, [v]);
+  if (!o) return null;
+  o.items = await q<any>('SELECT * FROM order_items WHERE order_id=$1 ORDER BY id', [o.id]);
+  return o;
+}
+
+export const rm = (sen: number) => 'RM ' + (sen / 100).toLocaleString('en-MY', { minimumFractionDigits: sen % 100 ? 2 : 0, maximumFractionDigits: 2 });
+export const SIDE_EN: Record<string, string> = { L: 'Left', R: 'Right', LR: 'Pair (L+R)', '': '' };
+export const PAY_EN: Record<string, string> = { online: 'Online payment', whatsapp: 'WhatsApp + bank transfer', pickup: 'Pay at pickup', cod: 'Cash on delivery' };
+
+export function orderMessage(o: any) {
+  const lines = o.items.map((i: any) => `- ${i.name}${i.side ? ' (' + SIDE_EN[i.side] + ')' : ''} x${i.qty} = ${rm(i.line_total)}`).join('\n');
+  return `Nikken Select order ${o.no}\n${lines}\nSubtotal: ${rm(o.subtotal)}\nDelivery: ${rm(o.shipping)}\nTotal: ${rm(o.total)}\n` +
+    (o.fulfilment === 'pickup' ? `Pickup: ${o.pickup_name}` : `Deliver to: ${o.address}, ${o.state}`) +
+    `\nPayment: ${PAY_EN[o.payment]}\nName: ${o.name}\nPhone: ${o.phone}${o.is_trade ? `\nTrade account: ${o.company || ''}` : ''}`;
+}

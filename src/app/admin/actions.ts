@@ -1,0 +1,151 @@
+'use server';
+// Every admin action checks the staff session itself: server actions are reachable directly.
+import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { writeFile, mkdir } from 'fs/promises';
+import path from 'path';
+import { q, one } from '@/lib/db';
+import { isAdmin, startAdmin, endAdmin, adminPasswordOk } from '@/lib/auth';
+import { ORDER_STATUS } from '@/lib/shop';
+
+async function guard() { if (!(await isAdmin())) redirect('/admin/login'); }
+const s = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
+const sen = (v: string) => Math.round(parseFloat(v.replace(/[^\d.]/g, '') || '0') * 100);
+
+export async function login(fd: FormData) {
+  if (!adminPasswordOk(s(fd, 'password'))) redirect('/admin/login?e=1');
+  await startAdmin(); redirect('/admin');
+}
+export async function logout() { endAdmin(); redirect('/admin/login'); }
+
+export async function updateOrder(fd: FormData) {
+  await guard();
+  const id = +s(fd, 'id'), status = s(fd, 'status'), pay = s(fd, 'pay_status');
+  if (!(ORDER_STATUS as readonly string[]).includes(status) || !['paid', 'unpaid'].includes(pay)) throw new Error('bad status');
+  await q('UPDATE orders SET status=$1, pay_status=$2, staff_note=$3, updated_at=now() WHERE id=$4', [status, pay, s(fd, 'staff_note'), id]);
+  revalidatePath('/admin'); redirect(`/admin/orders/${id}?saved=1`);
+}
+
+async function saveImage(file: File | null): Promise<string | null> {
+  if (!file || !file.size) return null;
+  if (file.size > 5_000_000 || !/^image\/(png|jpe?g|webp)$/.test(file.type)) throw new Error('Image must be PNG, JPG or WebP under 5 MB');
+  const ext = file.type.split('/')[1].replace('jpeg', 'jpg');
+  const name = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const { put } = await import('@vercel/blob');
+    return (await put(name, file, { access: 'public' })).url;
+  }
+  const dir = path.join(process.cwd(), 'public', 'uploads', 'products');
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(process.cwd(), 'public', 'uploads', name), Buffer.from(await file.arrayBuffer()));
+  return `/uploads/${name}`;
+}
+
+export async function saveProduct(fd: FormData) {
+  await guard();
+  const id = s(fd, 'id');
+  const brand = s(fd, 'brand') || 'NIKKEN';
+  await q('INSERT INTO brands (name) VALUES ($1) ON CONFLICT (name) DO NOTHING', [brand]);
+  const img = (await saveImage(fd.get('image') as File | null)) ?? s(fd, 'image_url');
+  const vals = [s(fd, 'sku'), brand, s(fd, 'category'), s(fd, 'line'), s(fd, 'name_en'), s(fd, 'name_zh'), s(fd, 'name_ms'),
+    s(fd, 'features_en'), s(fd, 'features_zh'), s(fd, 'features_ms'), img, sen(s(fd, 'retail')), sen(s(fd, 'trade')),
+    fd.get('sided') === 'on', parseInt(s(fd, 'stock') || '0') || 0, s(fd, 'warranty'), fd.get('active') === 'on', parseInt(s(fd, 'sort') || '0') || 0];
+  if (!vals[0] || !vals[4]) throw new Error('Part number and English name are required');
+  let pid: number;
+  if (id === 'new') {
+    const [r] = await q<{ id: number }>(`INSERT INTO products (sku, brand_id, category_id, line, name_en, name_zh, name_ms, features_en, features_zh, features_ms, image_url, retail_price, trade_price, sided, stock, warranty, active, sort)
+      VALUES ($1,(SELECT id FROM brands WHERE name=$2),(SELECT id FROM categories WHERE key=$3),$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id`, vals);
+    pid = r.id;
+  } else {
+    pid = +id;
+    await q(`UPDATE products SET sku=$1, brand_id=(SELECT id FROM brands WHERE name=$2), category_id=(SELECT id FROM categories WHERE key=$3), line=$4, name_en=$5, name_zh=$6, name_ms=$7,
+      features_en=$8, features_zh=$9, features_ms=$10, image_url=$11, retail_price=$12, trade_price=$13, sided=$14, stock=$15, warranty=$16, active=$17, sort=$18 WHERE id=$19`, [...vals, pid]);
+  }
+  const vs = fd.getAll('vehicles').map(Number).filter(Boolean);
+  await q('DELETE FROM fitments WHERE product_id=$1', [pid]);
+  for (const v of vs) await q('INSERT INTO fitments (product_id, vehicle_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [pid, v]);
+  revalidatePath('/'); redirect(`/admin/products?saved=${pid}`);
+}
+export async function deleteProduct(fd: FormData) {
+  await guard();
+  const id = +s(fd, 'id');
+  const used = await one('SELECT 1 FROM order_items WHERE product_id=$1 LIMIT 1', [id]);
+  if (used) await q('UPDATE products SET active=false WHERE id=$1', [id]); else await q('DELETE FROM products WHERE id=$1', [id]);
+  revalidatePath('/'); redirect('/admin/products');
+}
+
+export async function addVehicle(fd: FormData) {
+  await guard();
+  if (s(fd, 'make') && s(fd, 'model')) await q('INSERT INTO vehicles (make, model, years) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [s(fd, 'make'), s(fd, 'model'), s(fd, 'years')]);
+  redirect('/admin/vehicles');
+}
+export async function deleteVehicle(fd: FormData) { await guard(); await q('DELETE FROM vehicles WHERE id=$1', [+s(fd, 'id')]); redirect('/admin/vehicles'); }
+
+export async function setCustomer(fd: FormData) {
+  await guard();
+  const st = s(fd, 'status');
+  if (!['approved', 'rejected', 'pending'].includes(st)) throw new Error('bad status');
+  await q('UPDATE customers SET status=$1 WHERE id=$2', [st, +s(fd, 'id')]);
+  redirect('/admin/trade');
+}
+
+export async function saveSettings(fd: FormData) {
+  await guard();
+  const kv: Record<string, string> = { whatsapp: s(fd, 'whatsapp'), ship_peninsular: String(sen(s(fd, 'ship_peninsular'))), ship_east: String(sen(s(fd, 'ship_east'))),
+    free_ship_over: String(sen(s(fd, 'free_ship_over'))), bank_details: s(fd, 'bank_details'), notice: s(fd, 'notice') };
+  for (const [k, v] of Object.entries(kv)) await q('INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value', [k, v]);
+  revalidatePath('/'); redirect('/admin/settings?saved=1');
+}
+export async function savePickup(fd: FormData) {
+  await guard();
+  const id = s(fd, 'id'), v = [s(fd, 'name'), s(fd, 'address'), s(fd, 'hours'), fd.get('active') === 'on'];
+  if (!v[0]) redirect('/admin/settings');
+  if (id === 'new') await q('INSERT INTO pickup_points (name, address, hours, active) VALUES ($1,$2,$3,$4)', v);
+  else await q('UPDATE pickup_points SET name=$1, address=$2, hours=$3, active=$4 WHERE id=$5', [...v, +id]);
+  revalidatePath('/'); redirect('/admin/settings?saved=1');
+}
+
+/** CSV columns: sku,brand,category,line,name_en,name_zh,name_ms,retail,trade,sided,stock,warranty,fits
+ *  fits = vehicles separated by ";" written as "Make Model (Years)" or "Make Model". */
+export async function importCsv(fd: FormData) {
+  await guard();
+  const f = fd.get('file') as File | null;
+  if (!f || !f.size) redirect('/admin/import?e=nofile');
+  const rows = parseCsv((await f!.text()).replace(/^﻿/, ''));
+  const head = rows.shift()!.map(h => h.trim().toLowerCase());
+  const col = (r: string[], k: string) => (r[head.indexOf(k)] ?? '').trim();
+  let n = 0;
+  for (const r of rows) {
+    if (!col(r, 'sku') || !col(r, 'name_en')) continue;
+    const brand = col(r, 'brand') || 'NIKKEN';
+    await q('INSERT INTO brands (name) VALUES ($1) ON CONFLICT (name) DO NOTHING', [brand]);
+    const cat = col(r, 'category').toLowerCase();
+    if (cat) await q('INSERT INTO categories (key, name_en) VALUES ($1,$2) ON CONFLICT (key) DO NOTHING', [cat, cat[0].toUpperCase() + cat.slice(1)]);
+    const [p] = await q<{ id: number }>(`INSERT INTO products (sku, brand_id, category_id, line, name_en, name_zh, name_ms, retail_price, trade_price, sided, stock, warranty)
+      VALUES ($1,(SELECT id FROM brands WHERE name=$2),(SELECT id FROM categories WHERE key=$3),$4,$5,$6,$7,$8,$9,$10,$11,$12)
+      ON CONFLICT (sku) DO UPDATE SET brand_id=EXCLUDED.brand_id, category_id=EXCLUDED.category_id, line=EXCLUDED.line, name_en=EXCLUDED.name_en,
+        name_zh=EXCLUDED.name_zh, name_ms=EXCLUDED.name_ms, retail_price=EXCLUDED.retail_price, trade_price=EXCLUDED.trade_price, sided=EXCLUDED.sided, stock=EXCLUDED.stock, warranty=EXCLUDED.warranty
+      RETURNING id`, [col(r, 'sku'), brand, cat || null, col(r, 'line'), col(r, 'name_en'), col(r, 'name_zh'), col(r, 'name_ms'), sen(col(r, 'retail')), sen(col(r, 'trade')),
+      /^(1|y|yes|true)$/i.test(col(r, 'sided')), parseInt(col(r, 'stock')) || 0, col(r, 'warranty')]);
+    for (const v of col(r, 'fits').split(';').map(x => x.trim()).filter(Boolean)) {
+      const m = v.match(/^(\S+)\s+(.+?)(?:\s*\(([^)]*)\))?$/);
+      if (!m) continue;
+      const [vh] = await q<{ id: number }>(`INSERT INTO vehicles (make, model, years) VALUES ($1,$2,$3) ON CONFLICT (make, model, years) DO UPDATE SET make=EXCLUDED.make RETURNING id`, [m[1], m[2], m[3] || '']);
+      await q('INSERT INTO fitments (product_id, vehicle_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [p.id, vh.id]);
+    }
+    n++;
+  }
+  revalidatePath('/'); redirect(`/admin/import?n=${n}`);
+}
+function parseCsv(t: string): string[][] {
+  const out: string[][] = []; let row: string[] = [], cell = '', inq = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (inq) { if (c === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else inq = false; } else cell += c; }
+    else if (c === '"') inq = true; else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(cell); cell = ''; if (row.some(x => x.trim())) out.push(row); row = []; }
+    else cell += c;
+  }
+  row.push(cell); if (row.some(x => x.trim())) out.push(row);
+  return out;
+}
