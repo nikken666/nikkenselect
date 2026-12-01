@@ -2,6 +2,7 @@
 import 'server-only';
 import { randomBytes } from 'crypto';
 import { q, one } from './db';
+import { stripeEnabled } from './stripe';
 
 export const STATES = ['Johor', 'Kedah', 'Kelantan', 'Kuala Lumpur', 'Labuan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Penang', 'Perak', 'Perlis', 'Putrajaya', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu'];
 export const EAST = ['Sabah', 'Sarawak', 'Labuan'];
@@ -47,12 +48,11 @@ export async function shopData(trade: boolean) {
     products, vehicles, brands: brands.map(b => b.name).filter(b => products.some(p => p.brand === b)),
     categories: categories.filter(c => usedCats.has(c.key)), pickups,
     shipping: { peninsular: +settings.ship_peninsular || 0, east: +settings.ship_east || 0, freeOver: +settings.free_ship_over || 0 },
-    whatsapp: settings.whatsapp || '', notice: settings.notice || '', onlinePayment: billplzEnabled(),
+    whatsapp: settings.whatsapp || '', notice: settings.notice || '', onlinePayment: stripeEnabled(),
     onlineFee: { pct: +settings.online_fee_pct || 0, fixed: +settings.online_fee_fixed || 0 },
   };
 }
 
-export function billplzEnabled() { return !!(process.env.BILLPLZ_API_KEY && process.env.BILLPLZ_COLLECTION_ID && process.env.BILLPLZ_X_SIGNATURE); }
 
 export type OrderInput = {
   items: { id: number; side: string; qty: number }[]; name: string; phone: string; email?: string;
@@ -79,7 +79,7 @@ export async function createOrder(input: OrderInput, customer: { id: number } | 
   if (!name || !phone) throw new OrderError('missing_contact');
   if (!['pickup', 'deliver'].includes(input.fulfilment)) throw new OrderError('bad_fulfilment');
   if (!(PAYMENTS as readonly string[]).includes(input.payment)) throw new OrderError('bad_payment');
-  if (input.payment === 'online' && !billplzEnabled()) throw new OrderError('online_unavailable');
+  if (input.payment === 'online' && !stripeEnabled()) throw new OrderError('online_unavailable');
   if (input.payment === 'pickup' && input.fulfilment !== 'pickup') throw new OrderError('bad_payment');
   if (input.payment === 'cod' && input.fulfilment !== 'deliver') throw new OrderError('bad_payment');
   if (input.fulfilment === 'deliver' && (!input.address?.trim() || !input.state)) throw new OrderError('missing_address');

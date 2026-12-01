@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
 import { getOrder, getSettings, orderMessage, rm, SIDE_EN } from '@/lib/shop';
 import Copy from './copy';
+import { isPaid, stripeEnabled } from '@/lib/stripe';
+import { q } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 const L = {
@@ -13,6 +15,10 @@ const STATUS: Record<string, string> = { new: 'Received', confirmed: 'Confirmed'
 export default async function OrderPage({ params, searchParams }: { params: { no: string }; searchParams: { t?: string } }) {
   const o = await getOrder('no', params.no);
   if (!o || !searchParams.t || o.token !== searchParams.t) notFound();
+  if (o.payment === 'online' && o.pay_status !== 'paid' && o.gateway_ref && stripeEnabled() && await isPaid(o.gateway_ref)) {
+    await q(`UPDATE orders SET pay_status='paid', status=CASE WHEN status='new' THEN 'confirmed' ELSE status END, updated_at=now() WHERE id=$1`, [o.id]);
+    o.pay_status = 'paid';
+  }
   const s = await getSettings();
   const t = L[(o.lang as keyof typeof L) || 'en'] || L.en;
   const msg = orderMessage(o);

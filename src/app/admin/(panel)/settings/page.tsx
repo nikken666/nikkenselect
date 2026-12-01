@@ -1,5 +1,6 @@
 import { q } from '@/lib/db';
-import { getSettings, billplzEnabled } from '@/lib/shop';
+import { getSettings } from '@/lib/shop';
+import { stripeEnabled } from '@/lib/stripe';
 import { saveSettings, savePickup } from '../../actions';
 
 export default async function Settings({ searchParams }: { searchParams: { saved?: string } }) {
@@ -7,7 +8,7 @@ export default async function Settings({ searchParams }: { searchParams: { saved
   const pickups = await q<any>('SELECT * FROM pickup_points ORDER BY sort, id');
   const rmv = (k: string) => ((+s[k] || 0) / 100).toFixed(2);
   const env = [
-    ['Online payment (Billplz)', billplzEnabled()], ['Order emails (Resend)', !!(process.env.RESEND_API_KEY && process.env.NOTIFY_EMAIL)],
+    ['Online payment (Stripe)', stripeEnabled()], ['Order emails (Resend)', !!(process.env.RESEND_API_KEY && process.env.NOTIFY_EMAIL)],
     ['Order alerts (Telegram)', !!(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID)], ['Photo storage (Vercel Blob)', !!process.env.BLOB_READ_WRITE_TOKEN],
     ['Database', !!(process.env.DATABASE_URL || process.env.POSTGRES_URL)],
   ] as const;

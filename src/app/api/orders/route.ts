@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createOrder, getOrder, OrderError } from '@/lib/shop';
 import { tradeCustomer } from '@/lib/auth';
 import { notifyNewOrder } from '@/lib/notify';
-import { createBill } from '@/lib/billplz';
+import { createCheckout } from '@/lib/stripe';
 import { q } from '@/lib/db';
 
 export async function POST(req: Request) {
@@ -16,9 +16,9 @@ export async function POST(req: Request) {
     if (body.payment === 'online') {
       const base = process.env.PUBLIC_URL || new URL(req.url).origin;
       try {
-        const bill = await createBill({ ...full, total: o.total }, base);
-        await q('UPDATE orders SET gateway_ref=$1 WHERE id=$2', [bill.id, o.id]);
-        payUrl = bill.url;
+        const cs = await createCheckout({ no: o.no, token: o.token, email: full.email, total: o.total, lang: full.lang }, base);
+        await q('UPDATE orders SET gateway_ref=$1 WHERE id=$2', [cs.id, o.id]);
+        payUrl = cs.url;
       } catch (e) {
         console.error(e);
         await q(`UPDATE orders SET status='cancelled', staff_note='Online payment could not start' WHERE id=$1`, [o.id]);

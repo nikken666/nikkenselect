@@ -24,7 +24,7 @@ export default async function OrderDetail({ params, searchParams }: { params: { 
         <a className="btn sm" style={{ textDecoration: 'none', textAlign: 'center' }} href={`https://wa.me/${phone}?text=${encodeURIComponent(msgFor(o))}`} target="_blank" rel="noopener">WhatsApp customer</a></div>
       <div className="panelbox"><b>{o.fulfilment === 'pickup' ? 'Pickup' : 'Delivery'}</b>
         <span>{o.fulfilment === 'pickup' ? `${o.pickup_name} · ${o.pickup_address}` : `${o.address}, ${o.state}`}</span>
-        <span className="muted">Payment: {PAY_EN[o.payment]}{o.gateway_ref && ` · Billplz ${o.gateway_ref}`}</span>
+        <span className="muted">Payment: {PAY_EN[o.payment]}{o.gateway_ref && ` · Stripe ${o.gateway_ref}`}</span>
         {o.customer_note && <span>Customer note: {o.customer_note}</span>}
         <span className="muted">Placed {new Date(o.created_at).toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur' })}</span></div>
     </div>

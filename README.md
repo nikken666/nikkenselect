@@ -2,7 +2,7 @@
 
 Online parts shop for NIKKEN Marketing Sdn Bhd (Malaysia): car owners and approved workshops order parts from NIKKEN and the other brands NIKKEN Marketing distributes.
 
-- **Shop** (`/`): find parts by car, brand and category filters, English / 中文 / BM, cart, pickup or delivery, payment by WhatsApp + bank transfer, pay at pickup, cash on delivery, or online (Billplz). Installs to the phone home screen.
+- **Shop** (`/`): find parts by car, brand and category filters, English / 中文 / BM, cart, pickup or delivery, payment by WhatsApp + bank transfer, pay at pickup, cash on delivery, or online (Stripe: card, FPX, GrabPay; the processing fee set in admin is added for the customer). Installs to the phone home screen.
 - **Trade accounts** (`/trade`): workshops and dealers apply; once approved by staff they see trade prices.
 - **Admin** (`/admin`): orders (status, payment, WhatsApp the customer), products (prices, stock, photos, fitment), car models, trade account approval, CSV import, settings (WhatsApp number, delivery fees, bank details, pickup points).
 
@@ -28,7 +28,9 @@ Open http://localhost:3100 (admin: http://localhost:3100/admin, password `admin`
 | `ADMIN_PASSWORD` | yes | Staff login password for `/admin` |
 | `SESSION_SECRET` | yes | Long random text used to sign logins |
 | `PUBLIC_URL` | yes | The shop address, e.g. `https://nikkenselect.my` |
-| `BILLPLZ_API_KEY`, `BILLPLZ_COLLECTION_ID`, `BILLPLZ_X_SIGNATURE` | for online payment | From the Billplz account. Add `BILLPLZ_SANDBOX=1` to test with the sandbox first |
+| `STRIPE_SECRET_KEY` | for online payment | Stripe → Developers → API keys (start with the `sk_test_…` test key) |
+| `STRIPE_WEBHOOK_SECRET` | for online payment | Stripe → Developers → Webhooks → add endpoint `https://<your domain>/api/stripe/webhook` with event `checkout.session.completed`, then copy its signing secret (`whsec_…`) |
+| `STRIPE_METHODS` | optional | Payment methods, default `card,fpx,grabpay` (each must be turned on in Stripe → Settings → Payment methods) |
 | `RESEND_API_KEY`, `NOTIFY_EMAIL`, `NOTIFY_FROM` | optional | Email to staff for every new order |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | optional | Telegram message to staff for every new order |
 
