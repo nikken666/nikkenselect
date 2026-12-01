@@ -35,8 +35,8 @@ export default async function Trade({ searchParams }: { searchParams: { e?: stri
       <section className="section"><span className="eyebrow">Workshop / dealer · 车行 / 经销商</span><h1>Trade account</h1>
         <p className="muted" style={{ margin: 0 }}>Approved workshops and dealers see trade prices. 审核通过的车行可看到批发价。</p></section>
       {searchParams.e && <p className="err">{ERR[searchParams.e]}</p>}
-      {c ? <div className="finder"><b>{c.company}</b>
-        {c.status === 'approved' ? <p style={{ margin: 0 }} className="paid">Approved — trade prices are on. 已审核，批发价已开启。</p>
+      {c ? <div className="finder"><b>{c.company || c.contact_name}</b>
+        {c.kind === 'retail' ? <p style={{ margin: 0 }}>Individual account — retail prices. 个人账户，按零售价。</p> : c.status === 'approved' ? <p style={{ margin: 0 }} className="paid">Approved — trade prices are on. 已审核，批发价已开启。</p>
           : c.status === 'rejected' ? <p className="err">This application was not approved. Contact NIKKEN for details.</p>
             : <p style={{ margin: 0 }}>Thank you. NIKKEN will review your application and contact you on WhatsApp. 我们会审核并通过 WhatsApp 联系你。</p>}
         <a className="btn" href="/" style={{ textAlign: 'center', textDecoration: 'none' }}>Go to shop</a>

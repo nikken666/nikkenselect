@@ -103,7 +103,7 @@ export default function Shop({ data, states, account, trade }: { data: Data; sta
       {tab === 'acct' && <div className="wrap">
         <section className="section"><h1>{t('acct')}</h1></section>
         <section className="finder"><h2>{t('tradeTitle')}</h2>
-          {account ? <><p style={{ margin: 0 }}>{t('signedAs')} <b>{account.company}</b></p>{account.status !== 'approved' && <span className="pill retail" style={{ alignSelf: 'flex-start' }}>{t('pending')}</span>}
+          {account ? <><p style={{ margin: 0 }}>{t('signedAs')} <b>{account.company || account.name}</b></p>{account.status === 'pending' && <span className="pill retail" style={{ alignSelf: 'flex-start' }}>{t('pending')}</span>}
             <form action="/api/trade/logout" method="post"><button className="btn ghost">{t('logout')}</button></form></>
             : <><p className="note" style={{ margin: 0 }}>{t('tradeSub')}</p><a className="btn" style={{ textAlign: 'center', textDecoration: 'none' }} href="/trade">{t('tradeLogin')}</a></>}
         </section>

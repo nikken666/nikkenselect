@@ -6,6 +6,11 @@ import { one } from './db';
 
 const secret = () => new TextEncoder().encode(process.env.SESSION_SECRET || 'dev-only-secret-change-me-in-production');
 type Sess = { role: 'admin' | 'trade'; id?: number };
+/** A customer account: kind 'retail' (individual, retail prices) or 'trade' (workshop / dealer, trade prices once approved). */
+export type Customer = { id: number; kind: string; company: string; contact_name: string; phone: string; status: string; email: string; address: string; state: string };
+/** Only approved workshop / dealer accounts see trade prices. */
+export const getsTradePrice = (c: Customer | null | undefined) => !!c && c.kind === 'trade' && c.status === 'approved';
+export const accountJson = (c: Customer) => ({ kind: c.kind === 'retail' ? 'retail' : 'trade', company: c.company, status: c.status, name: c.contact_name, phone: c.phone, email: c.email, address: c.address, state: c.state });
 
 async function sign(s: Sess, days: number) {
   return new SignJWT(s as any).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime(`${days}d`).sign(secret());
@@ -31,8 +36,8 @@ export async function tradeFromRequest(req: Request) {
   try {
     const s = (await jwtVerify(tok, secret())).payload as any as Sess;
     if (s.role !== 'trade' || !s.id) return null;
-    return one<{ id: number; company: string; contact_name: string; phone: string; status: string; email: string; address: string; state: string }>(
-      'SELECT id, company, contact_name, phone, status, email, address, state FROM customers WHERE id=$1', [s.id]);
+    return one<Customer>(
+      'SELECT id, kind, company, contact_name, phone, status, email, address, state FROM customers WHERE id=$1', [s.id]);
   } catch { return null; }
 }
 
@@ -42,8 +47,8 @@ export function endTrade() { cookies().delete('ns_trade'); }
 export async function tradeCustomer() {
   const s = await read('ns_trade');
   if (s?.role !== 'trade' || !s.id) return null;
-  return one<{ id: number; company: string; contact_name: string; phone: string; status: string; email: string; address: string; state: string }>(
-    'SELECT id, company, contact_name, phone, status, email, address, state FROM customers WHERE id=$1', [s.id]);
+  return one<Customer>(
+    'SELECT id, kind, company, contact_name, phone, status, email, address, state FROM customers WHERE id=$1', [s.id]);
 }
 export function adminPasswordOk(p: string) {
   const want = process.env.ADMIN_PASSWORD || (process.env.NODE_ENV === 'production' ? '' : 'admin');

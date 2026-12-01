@@ -14,7 +14,7 @@ export type Product = {
 export type Vehicle = { id: number; make: string; model: string; years: string };
 export type Category = { key: string; name_en: string; name_zh: string; name_ms: string };
 export type Pickup = { id: number; name: string; address: string; hours: string };
-export type Account = { company: string; status: string; name: string; phone: string; email: string; address: string; state: string };
+export type Account = { kind: 'retail' | 'trade'; company: string; status: string; name: string; phone: string; email: string; address: string; state: string };
 export type Catalog = {
   products: Product[]; vehicles: Vehicle[]; brands: string[]; categories: Category[]; pickups: Pickup[]; states: string[];
   shipping: { peninsular: number; east: number; freeOver: number }; onlineFee: { pct: number; fixed: number };

@@ -45,6 +45,11 @@ function CartInner() {
   const [editing, setEditing] = useState(false);
 
   useEffect(() => { setF(x => ({ ...contact, ...x, name: x.name || contact.name, phone: x.phone || contact.phone })); }, [contact]);
+  const acc = c.account;
+  useEffect(() => { // fill empty fields from the signed-in account
+    if (!acc) return;
+    setF(x => ({ ...x, name: x.name || (acc.kind === 'trade' ? acc.company || acc.name : acc.name), phone: x.phone || acc.phone, email: x.email || acc.email, address: x.address || acc.address, state: x.state || acc.state || 'Selangor' }));
+  }, [acc]);
   useEffect(() => {
     const ok: Pay[] = how === 'pickup' ? ['pickup', 'whatsapp', 'online'] : ['whatsapp', 'cod', 'online'];
     if (!ok.includes(pay)) setPay(how === 'pickup' ? 'pickup' : 'whatsapp');

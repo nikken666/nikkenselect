@@ -74,7 +74,7 @@ function ProductInner() {
             <Text style={head(13, C.sub, 1)}>{t('perPiece')}</Text>
             {catalog!.trade ? <View style={s.trade}><Text style={head(11.5, '#fff', 1)}>{t('trade')}</Text></View> : null}
           </View>
-          {!catalog!.trade && !token ? <Press onPress={() => router.push('/trade')} style={{ marginTop: 4, alignSelf: 'flex-start' }}><Text style={{ fontSize: 12.5, color: C.sub, textDecorationLine: 'underline' }}>{t('tradeHint')}</Text></Press> : null}
+          {!catalog!.trade && !token ? <Press onPress={() => router.push({ pathname: '/account', params: { mode: 'apply', kind: 'trade' } })} style={{ marginTop: 4, alignSelf: 'flex-start' }}><Text style={{ fontSize: 12.5, color: C.sub, textDecorationLine: 'underline' }}>{t('tradeHint')}</Text></Press> : null}
 
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12, alignItems: 'center' }}>
             {p.sided ? <Segmented<'L' | 'R' | 'LR'> value={side} onChange={setSide} style={{ flex: 1 }}

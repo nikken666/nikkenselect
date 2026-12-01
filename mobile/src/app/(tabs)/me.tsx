@@ -25,13 +25,22 @@ export default function Me() {
     setConfirmDelete(false); setToken(null);
   };
 
+  const [mine, setMine] = useState<(OrderSummary & { token: string })[]>([]);
   const refresh = useCallback(async () => {
-    if (!orders.length) return;
     try {
-      const r = await call<{ orders: OrderSummary[] }>(`/api/app/orders?o=${encodeURIComponent(orders.map(o => `${o.no}.${o.t}`).join(','))}`);
-      setStatus(Object.fromEntries(r.orders.map(o => [o.no, o])));
+      if (token) setMine((await call<{ orders: (OrderSummary & { token: string })[] }>('/api/app/me/orders', { token })).orders);
+      else setMine([]);
+      if (orders.length) {
+        const r = await call<{ orders: OrderSummary[] }>(`/api/app/orders?o=${encodeURIComponent(orders.map(o => `${o.no}.${o.t}`).join(','))}`);
+        setStatus(Object.fromEntries(r.orders.map(o => [o.no, o])));
+      }
     } catch { /* keep the last known status */ }
-  }, [orders]);
+  }, [orders, token]);
+  // orders on this phone plus orders placed while signed in on any phone
+  const list = [...orders.map(o => ({ no: o.no, t: o.t, at: o.at, total: o.total })),
+    ...mine.filter(m => !orders.some(o => o.no === m.no)).map(m => ({ no: m.no, t: m.token, at: m.created_at, total: m.total }))]
+    .sort((a, b) => +new Date(b.at) - +new Date(a.at));
+  const statusOf = (no: string) => status[no] || mine.find(m => m.no === no);
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
 
   const wa = (catalog?.whatsapp || '').replace(/\D/g, '');
@@ -41,11 +50,12 @@ export default function Me() {
       <View style={s.title}><Text style={head(38)}>{t('me')}</Text><Text style={jp(12)}>{JP.account}</Text></View>
 
       <Card style={{ marginHorizontal: 16, marginTop: 14, padding: 16, gap: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name="store" size={20} /><Text style={head(18, C.ink, 0.6)}>{t('tradeTitle')}</Text></View>
         {token && account ? <>
-          <Text style={{ fontSize: 15, fontWeight: '600', color: C.ink }}>{account.company}</Text>
-          <View style={[s.pill, account.status === 'approved' ? { backgroundColor: C.okBg } : { backgroundColor: '#FFF4DC' }]}>
-            <Text style={head(12.5, account.status === 'approved' ? C.ok : '#9A6400', 1)}>{account.status === 'approved' ? t('approved') : t('pending')}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name={account.kind === 'trade' ? 'store' : 'user'} size={20} /><Text style={head(18, C.ink, 0.6)}>{t('welcome', { name: account.kind === 'trade' ? account.company : account.name })}</Text></View>
+          <Text style={{ fontSize: 13, color: C.sub }}>{account.phone}{account.email ? ` · ${account.email}` : ''}</Text>
+          <View style={[s.pill, account.kind === 'retail' ? {} : account.status === 'approved' ? { backgroundColor: C.okBg } : { backgroundColor: '#FFF4DC' }]}>
+            <Text style={head(12.5, account.kind === 'retail' ? C.ink : account.status === 'approved' ? C.ok : '#9A6400', 1)}>
+              {account.kind === 'retail' ? t('kindRetail') : `${t('kindTrade')} · ${account.status === 'approved' ? t('approved') : t('pending')}`}</Text>
           </View>
           <Press onPress={() => setToken(null)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 4 }}>
             <Icon name="logout" size={17} color={C.sub} /><Text style={{ color: C.sub, fontSize: 13.5 }}>{t('logout')}</Text>
@@ -54,15 +64,19 @@ export default function Me() {
             <Text style={{ color: C.red, fontSize: 13 }}>{confirmDelete ? t('deleteConfirm') : t('deleteAccount')}</Text>
           </Press>
         </> : <>
-          <Text style={{ fontSize: 13.5, color: C.sub, lineHeight: 19 }}>{t('tradeSub')}</Text>
-          <SkewButton label={t('tradeLogin')} color={C.ink} height={42} width={200} onPress={() => router.push('/trade')} style={{ marginLeft: -4 }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name="user" size={20} /><Text style={head(18, C.ink, 0.6)}>{t('accountTitle')}</Text></View>
+          <Text style={{ fontSize: 13.5, color: C.sub, lineHeight: 19 }}>{t('accountSub')}</Text>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <SkewButton label={t('signUpOrLogin')} color={C.ink} height={42} width={210} onPress={() => router.push('/account')} style={{ marginLeft: -4 }} />
+            <Press onPress={() => router.push({ pathname: '/account', params: { mode: 'apply', kind: 'trade' } })} hitSlop={6}><Text style={{ color: C.red, fontSize: 13, fontWeight: '600' }}>{t('applyTrade')}</Text></Press>
+          </View>
         </>}
       </Card>
 
       <View style={s.sec}><View style={s.bar} /><Text style={head(17, C.ink, 1)}>{t('myOrders')}</Text><Text style={jp(10.5)}>{JP.orders}</Text></View>
       <Card style={{ marginHorizontal: 16, marginTop: 10 }}>
-        {orders.length ? orders.map((o, i) => {
-          const st = status[o.no];
+        {list.length ? list.map((o, i) => {
+          const st = statusOf(o.no);
           return (
             <Press key={o.no} onPress={() => router.push({ pathname: '/order/[no]', params: { no: o.no, t: o.t } })} style={[s.row, i > 0 && s.rowLine]}>
               <View style={{ flex: 1 }}>

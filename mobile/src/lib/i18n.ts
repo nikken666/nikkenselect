@@ -30,7 +30,11 @@ const en = {
   loginFailed: 'Phone number or password is wrong.', applyFields: 'Fill in company, contact person, phone and a password of at least 6 characters.', exists: 'This phone number already has an account. Log in instead.',
   applied: 'Thank you. NIKKEN will review your application and contact you on WhatsApp.',
   offline: 'Cannot reach the shop. Check your internet connection.', retry: 'Try again', sample: 'Sample prices and fitment',
-  availability: 'Availability', deleteAccount: 'Delete account', deleteConfirm: 'Tap again to permanently delete your trade account', privacy: 'Privacy policy',
+  accountTitle: 'Nikken Select account', accountSub: 'Sign up to keep your details and see your orders on any phone. Individuals pay retail prices; approved workshops and dealers see trade prices.',
+  signUpOrLogin: 'Sign up or log in', signUp: 'Sign up', individual: 'Individual', workshop: 'Workshop / dealer', yourName: 'Your name',
+  kindRetail: 'Individual · retail prices', kindTrade: 'Workshop / dealer', applyTrade: 'Workshop? Apply for trade prices', welcome: 'Welcome, {name}',
+  retailNote: 'Individual accounts pay retail prices.', tradeNote: 'NIKKEN checks each workshop before trade prices are switched on.',
+  shopAddress: 'Workshop address', availability: 'Availability', deleteAccount: 'Delete account', deleteConfirm: 'Tap again to permanently delete your trade account', privacy: 'Privacy policy',
 };
 type Dict = typeof en;
 
@@ -64,7 +68,11 @@ const zh: Dict = {
   loginFailed: '电话或密码错误。', applyFields: '请填写公司名、联系人、电话和至少 6 位密码。', exists: '这个电话已有账户，请直接登录。',
   applied: '谢谢！NIKKEN 会审核你的申请并通过 WhatsApp 联系你。',
   offline: '无法连接商店，请检查网络。', retry: '重试', sample: '示例价格和适配',
-  availability: '库存', deleteAccount: '删除账户', deleteConfirm: '再按一次即永久删除你的车行账户', privacy: '隐私政策',
+  accountTitle: '日研优选账户', accountSub: '注册后可保存资料，在任何手机查看订单。个人按零售价；审核通过的车行 / 经销商可看到批发价。',
+  signUpOrLogin: '注册或登录', signUp: '注册', individual: '个人', workshop: '车行 / 经销商', yourName: '你的名字',
+  kindRetail: '个人 · 零售价', kindTrade: '车行 / 经销商', applyTrade: '车行？申请批发价', welcome: '欢迎，{name}',
+  retailNote: '个人账户按零售价。', tradeNote: '每个车行经 NIKKEN 审核后才开启批发价。',
+  shopAddress: '车行地址', availability: '库存', deleteAccount: '删除账户', deleteConfirm: '再按一次即永久删除你的车行账户', privacy: '隐私政策',
 };
 
 const ms: Dict = {
@@ -97,7 +105,11 @@ const ms: Dict = {
   loginFailed: 'Nombor telefon atau kata laluan salah.', applyFields: 'Isi nama syarikat, orang dihubungi, telefon dan kata laluan sekurang-kurangnya 6 aksara.', exists: 'Nombor ini sudah ada akaun. Sila log masuk.',
   applied: 'Terima kasih. NIKKEN akan menyemak permohonan anda dan menghubungi anda di WhatsApp.',
   offline: 'Tidak dapat menghubungi kedai. Semak sambungan internet anda.', retry: 'Cuba lagi', sample: 'Harga dan padanan contoh',
-  availability: 'Stok', deleteAccount: 'Padam akaun', deleteConfirm: 'Tekan sekali lagi untuk memadam akaun bengkel anda secara kekal', privacy: 'Dasar privasi',
+  accountTitle: 'Akaun Nikken Select', accountSub: 'Daftar untuk simpan butiran dan lihat pesanan di mana-mana telefon. Individu bayar harga runcit; bengkel dan pengedar yang diluluskan melihat harga borong.',
+  signUpOrLogin: 'Daftar atau log masuk', signUp: 'Daftar', individual: 'Individu', workshop: 'Bengkel / pengedar', yourName: 'Nama anda',
+  kindRetail: 'Individu · harga runcit', kindTrade: 'Bengkel / pengedar', applyTrade: 'Bengkel? Mohon harga borong', welcome: 'Selamat datang, {name}',
+  retailNote: 'Akaun individu membayar harga runcit.', tradeNote: 'NIKKEN menyemak setiap bengkel sebelum harga borong diaktifkan.',
+  shopAddress: 'Alamat bengkel', availability: 'Stok', deleteAccount: 'Padam akaun', deleteConfirm: 'Tekan sekali lagi untuk memadam akaun bengkel anda secara kekal', privacy: 'Dasar privasi',
 };
 
 export const DICT: Record<Lang, Dict> = { en, zh, ms };

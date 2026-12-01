@@ -50,5 +50,6 @@ CREATE INDEX IF NOT EXISTS orders_created ON orders (created_at DESC);
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS fee INT NOT NULL DEFAULT 0;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS push_token TEXT NOT NULL DEFAULT '';
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'web';
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'trade';
 INSERT INTO settings (key, value) VALUES ('online_fee_pct', '3'), ('online_fee_fixed', '200') ON CONFLICT (key) DO NOTHING;
 `;

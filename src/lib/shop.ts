@@ -73,8 +73,9 @@ export function onlineFee(payment: string, amount: number, f: { pct: number; fix
 export class OrderError extends Error { }
 
 /** Prices are always recomputed here from the database; the browser's numbers are never trusted. */
-export async function createOrder(input: OrderInput, customer: { id: number } | null) {
-  const trade = !!customer;
+export async function createOrder(input: OrderInput, who: { customerId: number | null; trade: boolean }) {
+  const trade = who.trade;
+  const customer = who.customerId ? { id: who.customerId } : null;
   const name = (input.name || '').trim().slice(0, 120), phone = (input.phone || '').trim().slice(0, 40);
   if (!name || !phone) throw new OrderError('missing_contact');
   if (!['pickup', 'deliver'].includes(input.fulfilment)) throw new OrderError('bad_fulfilment');
