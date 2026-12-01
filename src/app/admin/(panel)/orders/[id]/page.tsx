@@ -32,6 +32,7 @@ export default async function OrderDetail({ params, searchParams }: { params: { 
       {o.items.map((i: any) => <tr key={i.id}><td>{i.sku}</td><td>{i.name}</td><td>{SIDE_EN[i.side]}</td><td className="num">{i.qty}</td><td className="num">{rm(i.unit_price)}</td><td className="num">{rm(i.line_total)}</td></tr>)}
       <tr><td colSpan={5} className="num muted">Subtotal</td><td className="num">{rm(o.subtotal)}</td></tr>
       <tr><td colSpan={5} className="num muted">Delivery</td><td className="num">{rm(o.shipping)}</td></tr>
+      {o.fee > 0 && <tr><td colSpan={5} className="num muted">Online payment fee (paid by customer)</td><td className="num">{rm(o.fee)}</td></tr>}
       <tr><td colSpan={5} className="num"><b>Total</b></td><td className="num"><b>{rm(o.total)}</b></td></tr>
     </tbody></table></div>
     <form action={updateOrder} className="panelbox"><b>Update order</b><input type="hidden" name="id" value={o.id} />

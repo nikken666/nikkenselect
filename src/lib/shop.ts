@@ -48,6 +48,7 @@ export async function shopData(trade: boolean) {
     categories: categories.filter(c => usedCats.has(c.key)), pickups,
     shipping: { peninsular: +settings.ship_peninsular || 0, east: +settings.ship_east || 0, freeOver: +settings.free_ship_over || 0 },
     whatsapp: settings.whatsapp || '', notice: settings.notice || '', onlinePayment: billplzEnabled(),
+    onlineFee: { pct: +settings.online_fee_pct || 0, fixed: +settings.online_fee_fixed || 0 },
   };
 }
 
@@ -62,6 +63,11 @@ export function shippingFor(fulfilment: string, state: string | undefined, subto
   if (fulfilment !== 'deliver') return 0;
   if (s.freeOver > 0 && subtotal >= s.freeOver) return 0;
   return EAST.includes(state || '') ? s.east : s.peninsular;
+}
+
+/** Payment gateway charge passed on to the customer; pickup and bank transfer have no fee. */
+export function onlineFee(payment: string, amount: number, f: { pct: number; fixed: number }) {
+  return payment === 'online' ? Math.round(amount * f.pct / 100) + f.fixed : 0;
 }
 
 export class OrderError extends Error { }
@@ -100,16 +106,17 @@ export async function createOrder(input: OrderInput, customer: { id: number } | 
   const ymdS = `${ymd.year}${ymd.month}${ymd.day}`;
   const no = `NS${ymdS}-${randomBytes(2).toString('hex').toUpperCase()}${String(Date.now() % 1000).padStart(3, '0')}`;
   const token = randomBytes(12).toString('hex');
-  const [o] = await q<{ id: number }>(`INSERT INTO orders (no, token, customer_id, name, phone, email, fulfilment, pickup_point_id, address, state, payment, subtotal, shipping, total, is_trade, lang, customer_note)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING id`,
+  const fee = onlineFee(input.payment, subtotal + shipping, { pct: +st.online_fee_pct || 0, fixed: +st.online_fee_fixed || 0 });
+  const [o] = await q<{ id: number }>(`INSERT INTO orders (no, token, customer_id, name, phone, email, fulfilment, pickup_point_id, address, state, payment, subtotal, shipping, total, is_trade, lang, customer_note, fee)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id`,
     [no, token, customer?.id ?? null, name, phone, (input.email || '').trim().slice(0, 120), input.fulfilment, pickupId,
       input.fulfilment === 'deliver' ? input.address!.trim().slice(0, 400) : '', input.fulfilment === 'deliver' ? input.state : '',
-      input.payment, subtotal, shipping, subtotal + shipping, trade, ['en', 'zh', 'ms'].includes(input.lang || '') ? input.lang : 'en', (input.note || '').trim().slice(0, 500)]);
+      input.payment, subtotal, shipping, subtotal + shipping + fee, trade, ['en', 'zh', 'ms'].includes(input.lang || '') ? input.lang : 'en', (input.note || '').trim().slice(0, 500), fee]);
   for (const l of lines) {
     await q('INSERT INTO order_items (order_id, product_id, sku, name, side, qty, unit_price, line_total) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
       [o.id, l.p.id, l.p.sku, l.p.name_en, l.side, l.qty, l.unit, l.total]);
   }
-  return { id: o.id, no, token, total: subtotal + shipping };
+  return { id: o.id, no, token, total: subtotal + shipping + fee };
 }
 
 export async function getOrder(where: 'id' | 'no', v: string | number) {
@@ -122,11 +129,11 @@ export async function getOrder(where: 'id' | 'no', v: string | number) {
 
 export const rm = (sen: number) => 'RM ' + (sen / 100).toLocaleString('en-MY', { minimumFractionDigits: sen % 100 ? 2 : 0, maximumFractionDigits: 2 });
 export const SIDE_EN: Record<string, string> = { L: 'Left', R: 'Right', LR: 'Pair (L+R)', '': '' };
-export const PAY_EN: Record<string, string> = { online: 'Online payment', whatsapp: 'WhatsApp + bank transfer', pickup: 'Pay at pickup', cod: 'Cash on delivery' };
+export const PAY_EN: Record<string, string> = { online: 'Online payment', whatsapp: 'Bank transfer', pickup: 'Pay at pickup', cod: 'Cash on delivery' };
 
 export function orderMessage(o: any) {
   const lines = o.items.map((i: any) => `- ${i.name}${i.side ? ' (' + SIDE_EN[i.side] + ')' : ''} x${i.qty} = ${rm(i.line_total)}`).join('\n');
-  return `Nikken Select order ${o.no}\n${lines}\nSubtotal: ${rm(o.subtotal)}\nDelivery: ${rm(o.shipping)}\nTotal: ${rm(o.total)}\n` +
+  return `Nikken Select order ${o.no}\n${lines}\nSubtotal: ${rm(o.subtotal)}\nDelivery: ${rm(o.shipping)}${o.fee ? `\nOnline payment fee: ${rm(o.fee)}` : ''}\nTotal: ${rm(o.total)}\n` +
     (o.fulfilment === 'pickup' ? `Pickup: ${o.pickup_name}` : `Deliver to: ${o.address}, ${o.state}`) +
     `\nPayment: ${PAY_EN[o.payment]}\nName: ${o.name}\nPhone: ${o.phone}${o.is_trade ? `\nTrade account: ${o.company || ''}` : ''}`;
 }

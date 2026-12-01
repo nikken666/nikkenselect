@@ -23,6 +23,8 @@ export default async function Settings({ searchParams }: { searchParams: { saved
       <div><label className="lab" htmlFor="wa">WhatsApp number for orders</label><input type="tel" id="wa" name="whatsapp" defaultValue={s.whatsapp} placeholder="+60 12-345 6789" /></div>
       <div><label className="lab" htmlFor="sp">Delivery fee — Peninsular (RM)</label><input type="text" inputMode="decimal" id="sp" name="ship_peninsular" defaultValue={rmv('ship_peninsular')} /></div>
       <div><label className="lab" htmlFor="se">Delivery fee — Sabah, Sarawak, Labuan (RM)</label><input type="text" inputMode="decimal" id="se" name="ship_east" defaultValue={rmv('ship_east')} /></div>
+      <div><label className="lab" htmlFor="ofp">Online payment fee — % of order (paid by customer)</label><input type="text" inputMode="decimal" id="ofp" name="online_fee_pct" defaultValue={s.online_fee_pct || '0'} /></div>
+      <div><label className="lab" htmlFor="off">Online payment fee — fixed RM per order</label><input type="text" inputMode="decimal" id="off" name="online_fee_fixed" defaultValue={rmv('online_fee_fixed')} /></div>
       <div><label className="lab" htmlFor="fs">Free delivery from (RM, 0 = never)</label><input type="text" inputMode="decimal" id="fs" name="free_ship_over" defaultValue={rmv('free_ship_over')} /></div></div>
       <div><label className="lab" htmlFor="bd">Bank transfer details (shown to customers who pay by transfer)</label><textarea id="bd" name="bank_details" defaultValue={s.bank_details} /></div>
       <div><label className="lab" htmlFor="nt">Notice bar at the top of the shop (leave empty to hide)</label><input type="text" id="nt" name="notice" defaultValue={s.notice} /></div>

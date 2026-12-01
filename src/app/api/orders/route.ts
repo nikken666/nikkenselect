@@ -12,14 +12,20 @@ export async function POST(req: Request) {
   try {
     const o = await createOrder(body, c?.status === 'approved' ? c : null);
     const full = await getOrder('id', o.id);
-    await notifyNewOrder(full);
     let payUrl: string | undefined;
     if (body.payment === 'online') {
       const base = process.env.PUBLIC_URL || new URL(req.url).origin;
-      const bill = await createBill({ ...full, total: o.total }, base);
-      await q('UPDATE orders SET gateway_ref=$1 WHERE id=$2', [bill.id, o.id]);
-      payUrl = bill.url;
+      try {
+        const bill = await createBill({ ...full, total: o.total }, base);
+        await q('UPDATE orders SET gateway_ref=$1 WHERE id=$2', [bill.id, o.id]);
+        payUrl = bill.url;
+      } catch (e) {
+        console.error(e);
+        await q(`UPDATE orders SET status='cancelled', staff_note='Online payment could not start' WHERE id=$1`, [o.id]);
+        return NextResponse.json({ error: 'gateway' }, { status: 502 });
+      }
     }
+    await notifyNewOrder(full);
     return NextResponse.json({ no: o.no, token: o.token, total: o.total, payUrl });
   } catch (e) {
     if (e instanceof OrderError) return NextResponse.json({ error: e.message }, { status: 400 });

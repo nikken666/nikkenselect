@@ -47,4 +47,6 @@ CREATE TABLE IF NOT EXISTS order_items (
   sku TEXT NOT NULL, name TEXT NOT NULL, side TEXT NOT NULL DEFAULT '', qty INT NOT NULL, unit_price INT NOT NULL, line_total INT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS orders_created ON orders (created_at DESC);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS fee INT NOT NULL DEFAULT 0;
+INSERT INTO settings (key, value) VALUES ('online_fee_pct', '0'), ('online_fee_fixed', '150') ON CONFLICT (key) DO NOTHING;
 `;
