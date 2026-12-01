@@ -8,10 +8,11 @@ The customer app for Nikken Select 日研优选, built with Expo (React Native).
 - **Parts**: every part with brand and category filters, "only parts for my car".
 - **Garage**: pick the car once; every screen then marks fitting parts with the 適合 stamp.
 - **Product**: photo, fit check, left / right / pair, quantity, warranty, stock, the cars it fits.
-- **Cart & checkout**: pick up (free) or delivery, contact details, payment: pay at pickup, bank transfer, cash on delivery (all no fee) or online by card / FPX / GrabPay through Stripe (the fee set in admin is added).
-- **Order**: progress (received → confirmed → ready / shipped → completed), totals, send the order on WhatsApp, bank details.
+- **Cart & checkout**: pick up (free, choose the pickup point, Waze / Google Maps buttons) or delivery, contact details, payment: pay at pickup, bank transfer, cash on delivery (all no fee) or online by card / FPX / GrabPay through Stripe (the fee set in admin is added).
+- **Order**: progress (received → confirmed → ready / shipped → completed), totals, directions to the pickup point, send the order on WhatsApp. Bank transfer orders show the amount, bank details and DuitNow QR, and the customer uploads the receipt (a screenshot from the photo library, or a photo of the deposit slip; it is shrunk to a small JPEG first). Staff mark it paid in the admin and the customer gets a notification.
 - **Me**: sign up or log in as an individual (retail prices), workshop or parts shop (their own prices after approval); membership card with points, tier and progress, tiers screen; account deletion, my orders, language (English, 中文, BM), privacy policy.
 - **Push notifications** when staff change an order's status in the admin (needs the EAS project id, see below).
+- **Permissions**: photos and camera, only when the customer uploads a receipt (the wording is in `app.json` under `expo-image-picker`; Apple reviews it). The microphone is not used.
 
 ## Try it
 

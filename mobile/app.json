@@ -12,8 +12,12 @@
       "bundleIdentifier": "jp.nikkenauto.select",
       "supportsTablet": false,
       "buildNumber": "1",
-      "config": { "usesNonExemptEncryption": false },
-      "infoPlist": { "CFBundleDisplayName": "Nikken Select" }
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDisplayName": "Nikken Select"
+      }
     },
     "android": {
       "package": "jp.nikkenauto.select",
@@ -38,11 +42,26 @@
       "expo-localization",
       [
         "expo-splash-screen",
-        { "image": "./assets/splash-icon.png", "imageWidth": 120, "resizeMode": "contain", "backgroundColor": "#F4F4F1" }
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#F4F4F1"
+        }
       ],
       [
         "expo-notifications",
-        { "color": "#CE3339" }
+        {
+          "color": "#CE3339"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Nikken Select uses your photos so you can upload a bank transfer receipt for your order.",
+          "cameraPermission": "Nikken Select uses the camera so you can take a photo of your bank transfer or cash deposit slip.",
+          "microphonePermission": false
+        }
       ]
     ],
     "extra": {

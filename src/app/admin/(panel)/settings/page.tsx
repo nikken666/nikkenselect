@@ -1,22 +1,25 @@
 import { q } from '@/lib/db';
 import { getSettings } from '@/lib/shop';
 import { stripeEnabled } from '@/lib/stripe';
-import { saveSettings, savePickup } from '../../actions';
+import { saveSettings, savePickup, saveDuitNow } from '../../actions';
+import { mapLinks } from '@/lib/maps';
 
-export default async function Settings({ searchParams }: { searchParams: { saved?: string } }) {
+export default async function Settings({ searchParams }: { searchParams: { saved?: string; e?: string } }) {
   const s = await getSettings();
   const pickups = await q<any>('SELECT * FROM pickup_points ORDER BY sort, id');
   const rmv = (k: string) => ((+s[k] || 0) / 100).toFixed(2);
   const env = [
     ['Online payment (Stripe)', stripeEnabled()], ['Order emails (Resend)', !!(process.env.RESEND_API_KEY && process.env.NOTIFY_EMAIL)],
-    ['Order alerts (Telegram)', !!(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID)], ['Photo storage (Vercel Blob)', !!process.env.BLOB_READ_WRITE_TOKEN],
+    ['Order alerts (Telegram)', !!(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID)], ['Photo & receipt storage (Vercel Blob, required)', !!process.env.BLOB_READ_WRITE_TOKEN],
     ['Database', !!(process.env.DATABASE_URL || process.env.POSTGRES_URL)],
   ] as const;
   const Pick = ({ p }: { p: any }) => <form action={savePickup} className="panelbox"><input type="hidden" name="id" value={p.id} />
     <div className="form2"><div><label className="lab">Name</label><input type="text" name="name" defaultValue={p.name} required /></div>
-      <div><label className="lab">Opening hours</label><input type="text" name="hours" defaultValue={p.hours} /></div></div>
+      <div><label className="lab">Opening hours</label><input type="text" name="hours" defaultValue={p.hours} /></div>
+      <div><label className="lab">Map location — in Google Maps, long-press the shop and copy the numbers</label><input type="text" name="location" defaultValue={p.lat != null ? `${p.lat}, ${p.lng}` : ''} placeholder="3.1390, 101.6869" /></div></div>
     <div><label className="lab">Address</label><textarea name="address" defaultValue={p.address} /></div>
-    <div className="row-actions"><label style={{ display: 'flex', gap: 6 }}><input type="checkbox" name="active" defaultChecked={p.active} /> Customers can choose it</label><button className="btn sm">{p.id === 'new' ? 'Add pickup point' : 'Save'}</button></div></form>;
+    <div className="row-actions"><label style={{ display: 'flex', gap: 6 }}><input type="checkbox" name="active" defaultChecked={p.active} /> Customers can choose it</label>
+      {p.id !== 'new' ? <><a className="link" href={mapLinks(p).waze} target="_blank" rel="noopener">Test in Waze ↗</a><a className="link" href={mapLinks(p).google} target="_blank" rel="noopener">Test in Google Maps ↗</a></> : null}<button className="btn sm">{p.id === 'new' ? 'Add pickup point' : 'Save'}</button></div></form>;
   return (<>
     <h1>Settings 设置</h1>
     {searchParams.saved && <p className="paid" style={{ margin: 0 }}>Saved.</p>}
@@ -30,8 +33,16 @@ export default async function Settings({ searchParams }: { searchParams: { saved
       <div><label className="lab" htmlFor="bd">Bank transfer details (shown to customers who pay by transfer)</label><textarea id="bd" name="bank_details" defaultValue={s.bank_details} /></div>
       <div><label className="lab" htmlFor="nt">Notice bar at the top of the shop (leave empty to hide)</label><input type="text" id="nt" name="notice" defaultValue={s.notice} /></div>
       <button className="btn sm" style={{ alignSelf: 'flex-start' }}>Save</button></form>
+    <form key={`${s.duitnow_qr}|${s.duitnow_name}`} action={saveDuitNow} className="panelbox"><b>DuitNow QR (bank transfer)</b>
+      <span className="note">Customers who choose bank transfer see this QR and your bank details on their order, then upload their receipt. Download the QR from your business banking app.</span>
+      {searchParams.e === 'qr' ? <p className="err">The QR must be a PNG, JPG or WebP image under 3 MB.</p> : null}
+      {s.duitnow_qr ? <img src={s.duitnow_qr} alt="DuitNow QR" style={{ width: 160, height: 160, objectFit: 'contain', background: '#fff', borderRadius: 12, border: '1px solid var(--line)' }} /> : <span className="muted">No QR uploaded yet.</span>}
+      <div className="form2"><div><label className="lab" htmlFor="dq">QR image</label><input type="file" id="dq" name="qr" accept="image/png,image/jpeg,image/webp" /></div>
+        <div><label className="lab" htmlFor="dn">Account name shown under the QR</label><input type="text" id="dn" name="duitnow_name" defaultValue={s.duitnow_name} placeholder="NIKKEN MARKETING SDN BHD" /></div></div>
+      <div className="row-actions">{s.duitnow_qr ? <label style={{ display: 'flex', gap: 6 }}><input type="checkbox" name="remove" /> Remove the QR</label> : null}<button className="btn sm">Save QR</button></div></form>
     <h2>Pickup points 取货地点</h2>
-    {pickups.map(p => <Pick key={p.id} p={p} />)}
+    {searchParams.e === 'loc' ? <p className="err">Map location not saved: enter the two numbers from Google Maps, like 3.0238, 101.6176 (a short maps.app.goo.gl link has no location in it).</p> : null}
+    {pickups.map(p => <Pick key={[p.id, p.name, p.address, p.hours, p.active, p.lat, p.lng].join('|')} p={p} />)}
     <Pick p={{ id: 'new', name: '', address: '', hours: '', active: true }} />
     <div className="panelbox"><b>Connections</b><span className="note">These are set as environment variables in Vercel (see README).</span>
       {env.map(([l, ok]) => <span key={l}>{ok ? '✅' : '⚪️'} {l}{ok ? '' : ' — not connected'}</span>)}</div>

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getOrder, rm, SIDE_EN, PAY_EN, ORDER_STATUS } from '@/lib/shop';
-import { updateOrder } from '../../../actions';
+import { updateOrder, markPaid } from '../../../actions';
 
 const msgFor = (o: any) => {
   const st: Record<string, string> = {
@@ -37,7 +37,16 @@ export default async function OrderDetail({ params, searchParams }: { params: { 
       {o.fee > 0 && <tr><td colSpan={5} className="num muted">Online payment fee (paid by customer)</td><td className="num">{rm(o.fee)}</td></tr>}
       <tr><td colSpan={5} className="num"><b>Total</b></td><td className="num"><b>{rm(o.total)}</b></td></tr>
     </tbody></table></div>
-    <form action={updateOrder} className="panelbox"><b>Update order</b><input type="hidden" name="id" value={o.id} />
+    {o.payment === 'whatsapp' || o.receipt_url ? <div className="panelbox"><b>Payment receipt 转账收据</b>
+      {o.receipt_url ? <>
+        {/\.(pdf|heic|heif)($|\?)/i.test(o.receipt_url) ? <a className="link" href={o.receipt_url} target="_blank" rel="noopener">Open the receipt ({o.receipt_url.split('.').pop()?.toUpperCase()}) ↗</a>
+          : <a href={o.receipt_url} target="_blank" rel="noopener"><img src={o.receipt_url} alt="Payment receipt" style={{ maxWidth: 320, maxHeight: 420, objectFit: 'contain', borderRadius: 10, border: '1px solid var(--line)', background: '#fff' }} /></a>}
+        <span className="muted">Uploaded {new Date(o.receipt_at).toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur' })} · Check that {rm(o.total)} with reference {o.no} reached the bank account.</span>
+      </> : <span className="muted">The customer has not uploaded a receipt yet.</span>}
+      {o.pay_status !== 'paid' ? <form action={markPaid}><input type="hidden" name="id" value={o.id} /><button className="btn sm">Mark as paid ✓</button></form> : <span className="paid">Paid ✓</span>}
+    </div> : null}
+    {/* keyed so the form shows the saved values again after "Mark as paid" (otherwise Save would undo it) */}
+    <form key={`${o.status}-${o.pay_status}-${o.updated_at}`} action={updateOrder} className="panelbox"><b>Update order</b><input type="hidden" name="id" value={o.id} />
       <div className="form2">
         <div><label className="lab" htmlFor="status">Status</label><select id="status" name="status" defaultValue={o.status}>{ORDER_STATUS.map(s => <option key={s}>{s}</option>)}</select></div>
         <div><label className="lab" htmlFor="pay">Payment</label><select id="pay" name="pay_status" defaultValue={o.pay_status}><option value="unpaid">unpaid</option><option value="paid">paid</option></select></div>

@@ -2,8 +2,7 @@
 // Every admin action checks the staff session itself: server actions are reachable directly.
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { writeFile, mkdir } from 'fs/promises';
-import path from 'path';
+import { saveUpload, IMAGE_TYPES } from '@/lib/uploads';
 import { q, one } from '@/lib/db';
 import { isAdmin, startAdmin, endAdmin, adminPasswordOk } from '@/lib/auth';
 import { ORDER_STATUS, getOrder } from '@/lib/shop';
@@ -34,17 +33,8 @@ export async function updateOrder(fd: FormData) {
 
 async function saveImage(file: File | null): Promise<string | null> {
   if (!file || !file.size) return null;
-  if (file.size > 5_000_000 || !/^image\/(png|jpe?g|webp)$/.test(file.type)) throw new Error('Image must be PNG, JPG or WebP under 5 MB');
-  const ext = file.type.split('/')[1].replace('jpeg', 'jpg');
-  const name = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
-    const { put } = await import('@vercel/blob');
-    return (await put(name, file, { access: 'public' })).url;
-  }
-  const dir = path.join(process.cwd(), 'public', 'uploads', 'products');
-  await mkdir(dir, { recursive: true });
-  await writeFile(path.join(process.cwd(), 'public', 'uploads', name), Buffer.from(await file.arrayBuffer()));
-  return `/uploads/${name}`;
+  try { return await saveUpload(file, 'products', { maxBytes: 4_000_000, types: IMAGE_TYPES }); }
+  catch { throw new Error('Image must be PNG, JPG or WebP under 4 MB'); }
 }
 
 export async function saveProduct(fd: FormData) {
@@ -104,10 +94,14 @@ export async function saveSettings(fd: FormData) {
 }
 export async function savePickup(fd: FormData) {
   await guard();
-  const id = s(fd, 'id'), v = [s(fd, 'name'), s(fd, 'address'), s(fd, 'hours'), fd.get('active') === 'on'];
+  const id = s(fd, 'id');
+  // "3.1390, 101.6869" or a Google Maps link that contains @lat,lng or q=lat,lng
+  const loc = s(fd, 'location'), m = loc.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+  if (loc && !m) redirect('/admin/settings?e=loc');
+  const v = [s(fd, 'name'), s(fd, 'address'), s(fd, 'hours'), fd.get('active') === 'on', m ? +m[1] : null, m ? +m[2] : null];
   if (!v[0]) redirect('/admin/settings');
-  if (id === 'new') await q('INSERT INTO pickup_points (name, address, hours, active) VALUES ($1,$2,$3,$4)', v);
-  else await q('UPDATE pickup_points SET name=$1, address=$2, hours=$3, active=$4 WHERE id=$5', [...v, +id]);
+  if (id === 'new') await q('INSERT INTO pickup_points (name, address, hours, active, lat, lng) VALUES ($1,$2,$3,$4,$5,$6)', v);
+  else await q('UPDATE pickup_points SET name=$1, address=$2, hours=$3, active=$4, lat=$5, lng=$6 WHERE id=$7', [...v, +id]);
   revalidatePath('/'); redirect('/admin/settings?saved=1');
 }
 
@@ -194,4 +188,30 @@ export async function adjustPoints(fd: FormData) {
   const n = parseInt(s(fd, 'points').replace(/[^\d-]/g, '') || '0');
   if (n) await q('UPDATE customers SET points_adjust = points_adjust + $1, note = trim(note || $2) WHERE id=$3', [n, ` [${new Date().toISOString().slice(0, 10)} ${n > 0 ? '+' : ''}${n} pts${s(fd, 'reason') ? ': ' + s(fd, 'reason').slice(0, 80) : ''}]`, +s(fd, 'id')]);
   redirect(`/admin/trade?k=${s(fd, 'k') || 'workshop'}&saved=1`);
+}
+
+/** DuitNow QR shown to customers who pay by bank transfer (upload a new image, or remove it). */
+export async function saveDuitNow(fd: FormData) {
+  await guard();
+  const file = fd.get('qr') as File | null;
+  let url: string | null = null;
+  if (file && file.size) {
+    try { url = await saveUpload(file, 'settings', { maxBytes: 3_000_000, types: IMAGE_TYPES }); }
+    catch { redirect('/admin/settings?e=qr'); }
+  }
+  const kv: Record<string, string> = { duitnow_name: s(fd, 'duitnow_name') };
+  if (url) kv.duitnow_qr = url;
+  if (fd.get('remove') === 'on') kv.duitnow_qr = '';
+  for (const [k, v] of Object.entries(kv)) await q('INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value', [k, v]);
+  redirect('/admin/settings?saved=1');
+}
+
+/** One tap after checking the bank account: mark paid (and confirmed if still new), and tell the customer. */
+export async function markPaid(fd: FormData) {
+  await guard();
+  const id = +s(fd, 'id');
+  const before = await one<{ status: string; pay_status: string }>('SELECT status, pay_status FROM orders WHERE id=$1', [id]);
+  await q(`UPDATE orders SET pay_status='paid', status=CASE WHEN status='new' THEN 'confirmed' ELSE status END, updated_at=now() WHERE id=$1`, [id]);
+  if (before && before.pay_status !== 'paid') { const o = await getOrder('id', id); if (o?.push_token) await pushOrderUpdate(o, 'paid'); }
+  revalidatePath('/admin'); redirect(`/admin/orders/${id}?saved=1`);
 }

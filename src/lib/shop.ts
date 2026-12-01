@@ -41,7 +41,7 @@ export async function shopData(pr: Pricing = RETAIL) {
     q<{ id: number; make: string; model: string; years: string }>('SELECT id, make, model, years FROM vehicles ORDER BY make, sort, model'),
     q<{ name: string }>('SELECT name FROM brands WHERE active ORDER BY sort, name'),
     q<{ key: string; name_en: string; name_zh: string; name_ms: string }>('SELECT key, name_en, name_zh, name_ms FROM categories ORDER BY sort'),
-    q<{ id: number; name: string; address: string; hours: string }>('SELECT id, name, address, hours FROM pickup_points WHERE active ORDER BY sort, id'),
+    q<{ id: number; name: string; address: string; hours: string; lat: number | null; lng: number | null }>('SELECT id, name, address, hours, lat, lng FROM pickup_points WHERE active ORDER BY sort, id'),
     getSettings(),
   ]);
   const usedCats = new Set(products.map(p => p.category));
@@ -123,7 +123,7 @@ export async function createOrder(input: OrderInput, who: { customerId: number |
 }
 
 export async function getOrder(where: 'id' | 'no', v: string | number) {
-  const o = await one<any>(`SELECT o.*, pp.name AS pickup_name, pp.address AS pickup_address, pp.hours AS pickup_hours, c.company
+  const o = await one<any>(`SELECT o.*, pp.name AS pickup_name, pp.address AS pickup_address, pp.hours AS pickup_hours, pp.lat AS pickup_lat, pp.lng AS pickup_lng, c.company
     FROM orders o LEFT JOIN pickup_points pp ON pp.id = o.pickup_point_id LEFT JOIN customers c ON c.id = o.customer_id WHERE o.${where} = $1`, [v]);
   if (!o) return null;
   o.items = await q<any>('SELECT * FROM order_items WHERE order_id=$1 ORDER BY id', [o.id]);

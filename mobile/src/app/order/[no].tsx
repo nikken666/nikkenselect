@@ -11,6 +11,8 @@ import { rm } from '../../lib/format';
 import { Icon } from '../../components/Icon';
 import { Hanko } from '../../components/Brand';
 import { Card, Press, SkewButton } from '../../components/UI';
+import { BankPay } from '../../components/BankPay';
+import { MapButtons } from '../../components/MapButtons';
 
 const STEPS_PICKUP = ['new', 'confirmed', 'ready', 'completed'];
 const STEPS_DELIVER = ['new', 'confirmed', 'shipped', 'completed'];
@@ -34,6 +36,10 @@ export default function OrderScreen() {
   const steps = o?.fulfilment === 'deliver' ? STEPS_DELIVER : STEPS_PICKUP;
   const at = o ? (o.status === 'cancelled' ? -1 : steps.indexOf(o.status)) : 0;
   const wa = (o?.whatsapp || '').replace(/\D/g, '');
+  const open = !!o && o.pay_status !== 'paid' && o.status !== 'cancelled';
+  const bankOpen = open && o!.payment === 'whatsapp';
+  // what the customer does next (bank transfer has its own card above)
+  const next = !open || bankOpen ? null : o!.payment === 'pickup' ? 'nextStepPickup' : o!.payment === 'cod' ? 'nextStepCod' : o!.payment === 'online' ? 'nextStepOnline' : 'nextStep';
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
@@ -55,7 +61,7 @@ export default function OrderScreen() {
               <Text style={head(30)}>{fresh ? t('orderPlaced') : t(`status_${o.status}` as any)}</Text>
               <Text style={[jp(11.5), { marginTop: 4 }]}>{JP.thanks}</Text>
               <View style={[s.pay, o.pay_status === 'paid' && { backgroundColor: C.okBg }]}>
-                <Text style={head(12.5, o.pay_status === 'paid' ? C.ok : '#9A6400', 1)}>{o.pay_status === 'paid' ? t('paid') : t('unpaid')}</Text>
+                <Text style={head(12.5, o.pay_status === 'paid' ? C.ok : '#9A6400', 1)}>{o.pay_status === 'paid' ? t('paid') : o.receipt_url && o.status !== 'cancelled' ? t('checking') : t('unpaid')}</Text>
               </View>
             </View>
           </View>
@@ -78,6 +84,8 @@ export default function OrderScreen() {
             )}
           </Card>
 
+          {bankOpen ? <BankPay o={o} no={no} tok={tok} onUploaded={load} /> : null}
+
           <Card style={{ marginHorizontal: 16, marginTop: 12 }}>
             {o.items.map((i, n) => (
               <View key={n} style={[s.row, n > 0 && s.rowLine]}>
@@ -98,29 +106,23 @@ export default function OrderScreen() {
           </Card>
 
           <Card style={{ marginHorizontal: 16, marginTop: 12 }}>
-            <View style={s.row}>
-              <Icon name={o.fulfilment === 'pickup' ? 'store' : 'truck'} size={20} />
+            <View style={[s.row, { alignItems: 'flex-start' }]}>
+              <View style={{ marginTop: 2 }}><Icon name={o.fulfilment === 'pickup' ? 'store' : 'truck'} size={20} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 12, color: C.sub }}>{o.fulfilment === 'pickup' ? t('pickupAt') : t('deliverTo')}</Text>
                 <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink, marginTop: 2 }}>{o.pickup ? o.pickup.name : `${o.address}, ${o.state}`}</Text>
                 {o.pickup ? <Text style={{ fontSize: 12.5, color: C.sub, marginTop: 2 }}>{[o.pickup.address, o.pickup.hours].filter(Boolean).join(' · ')}</Text> : null}
+                {o.pickup && o.status !== 'completed' && o.status !== 'cancelled' ? <MapButtons links={o.pickup} /> : null}
               </View>
             </View>
           </Card>
 
-          {o.pay_status !== 'paid' && o.status !== 'cancelled' ? <Text style={{ marginHorizontal: 18, marginTop: 16, color: C.sub, fontSize: 13.5, lineHeight: 19 }}>{t('nextStep')}</Text> : null}
+          {next ? <Text style={{ marginHorizontal: 18, marginTop: 16, color: C.sub, fontSize: 13.5, lineHeight: 19 }}>{t(next)}</Text> : null}
           <View style={{ marginHorizontal: 12, marginTop: 12, gap: 10 }}>
             {wa ? <SkewButton label={t('sendWa')} icon={<Icon name="chat" size={19} color="#fff" stroke={1.9} />} onPress={() => Linking.openURL(`https://wa.me/${wa}?text=${encodeURIComponent(o.message)}`)} /> : null}
             <SkewButton label={copied ? t('copied') : t('copy')} color={C.ink} height={44} icon={<Icon name="copy" size={17} color="#fff" stroke={1.9} />}
               onPress={async () => { await Clipboard.setStringAsync(o.message).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1500); }} />
           </View>
-
-          {o.bankDetails && o.pay_status !== 'paid' ? (
-            <Card style={{ marginHorizontal: 16, marginTop: 14, padding: 16 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name="bank" size={19} /><Text style={head(15, C.ink, 1)}>{t('bank')}</Text></View>
-              <Text selectable style={{ marginTop: 10, fontSize: 13.5, lineHeight: 20, color: C.ink }}>{o.bankDetails}{`\n${t('reference')}: ${o.no}`}</Text>
-            </Card>
-          ) : null}
 
           <Press onPress={() => router.navigate('/')} style={{ alignSelf: 'center', marginTop: 20, padding: 8 }}><Text style={head(14, C.red, 1)}>{t('backShop')} →</Text></Press>
         </ScrollView>

@@ -2,10 +2,12 @@
 
 Online parts shop for NIKKEN Marketing Sdn Bhd (Malaysia): car owners and approved workshops order parts from NIKKEN and the other brands NIKKEN Marketing distributes.
 
-- **Shop** (`/`): find parts by car, brand and category filters, English / 中文 / BM, cart, pickup or delivery, payment by WhatsApp + bank transfer, pay at pickup, cash on delivery, or online (Stripe: card, FPX, GrabPay; the processing fee set in admin is added for the customer). Installs to the phone home screen.
+- **Shop** (`/`): find parts by car, brand and category filters, English / 中文 / BM, cart, pickup or delivery, payment by bank transfer (bank details and DuitNow QR on the order page; the customer uploads the receipt there), pay at pickup, cash on delivery, or online (Stripe: card, FPX, GrabPay; the processing fee set in admin is added for the customer). Installs to the phone home screen.
 - **Accounts and prices**: individuals sign up and pay retail prices; workshops and parts shops apply and, once approved, get their own price level (each product has a retail, workshop and parts shop price).
 - **Membership**: customers in the chosen account types earn points on goods in completed orders (1 point per RM 1 by default); tiers (Member, Bronze 梅, Silver 竹, Gold 松 by default) take an extra % off. Tiers, discounts and rules are set in `/admin/membership`.
-- **Admin** (`/admin`): orders (status, payment, WhatsApp the customer), products (stock, photos, fitment), all prices in one table (`/admin/prices`), car models, customers (approve workshops and parts shops, points and manual point adjustments), membership tiers, CSV import (columns retail, workshop, shop), settings (WhatsApp number, delivery fees, bank details, pickup points).
+- **Bank transfer receipts**: the customer uploads a screenshot, photo or PDF of the transfer from the app or the order page; staff get an email / Telegram alert, see "Receipts to check" on the order list, check the bank account and tap **Mark as paid** (the customer gets a notification).
+- **Pickup points**: customers choose where to collect; each point can have its map location (Settings → Pickup points) for the Waze and Google Maps buttons.
+- **Admin** (`/admin`): orders (status, payment, receipts, WhatsApp the customer), products (stock, photos, fitment), all prices in one table (`/admin/prices`), car models, customers (approve workshops and parts shops, points and manual point adjustments), membership tiers, CSV import (columns retail, workshop, shop), settings (WhatsApp number, delivery fees, bank details, DuitNow QR, pickup points and their map locations).
 
 Prices are always calculated on the server from the database. Money is stored in sen.
 
@@ -21,7 +23,7 @@ Open http://localhost:3100 (admin: http://localhost:3100/admin, password `admin`
 ## Deploy on Vercel
 
 1. Import this repository as a new Vercel project.
-2. Storage → add a **Neon Postgres** database (sets `DATABASE_URL`) and a **Blob** store (sets `BLOB_READ_WRITE_TOKEN`, for product photos).
+2. Storage → add a **Neon Postgres** database (sets `DATABASE_URL`) and a **Blob** store (sets `BLOB_READ_WRITE_TOKEN`). Blob is required: product photos, the DuitNow QR and customers' payment receipts are stored there (each file gets an unguessable link).
 3. Environment variables:
 
 | Variable | Needed | What it is |
@@ -32,10 +34,10 @@ Open http://localhost:3100 (admin: http://localhost:3100/admin, password `admin`
 | `STRIPE_SECRET_KEY` | for online payment | Stripe → Developers → API keys (start with the `sk_test_…` test key) |
 | `STRIPE_WEBHOOK_SECRET` | for online payment | Stripe → Developers → Webhooks → add endpoint `https://<your domain>/api/stripe/webhook` with event `checkout.session.completed`, then copy its signing secret (`whsec_…`) |
 | `STRIPE_METHODS` | optional | Payment methods, default `card,fpx,grabpay` (each must be turned on in Stripe → Settings → Payment methods) |
-| `RESEND_API_KEY`, `NOTIFY_EMAIL`, `NOTIFY_FROM` | optional | Email to staff for every new order |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | optional | Telegram message to staff for every new order |
+| `RESEND_API_KEY`, `NOTIFY_EMAIL`, `NOTIFY_FROM` | optional | Email to staff for every new order and every uploaded receipt |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | optional | Telegram message to staff for every new order and every uploaded receipt |
 
-Tables are created automatically on the first request. Sample data is added only when the database is empty: replace it in `/admin` before going live (prices, fitment, pickup addresses, WhatsApp number, bank details), and clear the notice bar text in Settings.
+Tables are created automatically on the first request. Sample data is added only when the database is empty: replace it in `/admin` before going live (prices, fitment, pickup addresses and map locations, WhatsApp number, bank details, DuitNow QR), and clear the notice bar text in Settings.
 
 ## Brand files
 

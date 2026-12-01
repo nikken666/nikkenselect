@@ -42,7 +42,7 @@ export default async function EditProduct({ params }: { params: { id: string } }
       <div className="panelbox"><b>Photo</b>
         {p.image_url && <img src={p.image_url} alt="" style={{ height: 140, width: 'auto', objectFit: 'contain', alignSelf: 'flex-start' }} />}
         <input type="hidden" name="image_url" value={p.image_url} />
-        <input type="file" name="image" accept="image/png,image/jpeg,image/webp" /><span className="note">PNG with a transparent background looks best. Max 5 MB.</span></div>
+        <input type="file" name="image" accept="image/png,image/jpeg,image/webp" /><span className="note">PNG with a transparent background looks best. Max 4 MB.</span></div>
       <div className="panelbox"><b>Fits these car models</b>{vehicles.length ? <div className="checks">{vehicles.map((v: any) =>
         <label key={v.id}><input type="checkbox" name="vehicles" value={v.id} defaultChecked={has.has(v.id)} />{v.make} {v.model}{v.years && ` (${v.years})`}</label>)}</div>
         : <span className="muted">No car models yet. Add them under Car models.</span>}</div>

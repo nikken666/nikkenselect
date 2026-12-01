@@ -1,11 +1,12 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
+import { mapLinks } from '@/lib/maps';
 import { DICT, type Lang, type Key } from '@/lib/i18n';
 
 type P = { id: number; sku: string; brand: string; category: string; line: string; name_en: string; name_zh: string; name_ms: string; features_en: string; features_zh: string; features_ms: string; image_url: string; price: number; retail_price: number; sided: boolean; stock: number; warranty: string; vehicles: number[] };
 type Data = {
   products: P[]; vehicles: { id: number; make: string; model: string; years: string }[]; brands: string[];
-  categories: { key: string; name_en: string; name_zh: string; name_ms: string }[]; pickups: { id: number; name: string; address: string; hours: string }[];
+  categories: { key: string; name_en: string; name_zh: string; name_ms: string }[]; pickups: { id: number; name: string; address: string; hours: string; lat?: number | null; lng?: number | null }[];
   shipping: { peninsular: number; east: number; freeOver: number }; whatsapp: string; notice: string; onlinePayment: boolean; onlineFee: { pct: number; fixed: number };
 };
 type Acct = { company: string; status: string; name: string; phone: string; email: string; address: string; state: string } | null;
@@ -99,7 +100,7 @@ export default function Shop({ data, states, account, trade }: { data: Data; sta
     <main>
       {tab === 'shop' && shopView()}
       {tab === 'car' && <div className="wrap"><section className="section">{Finder()}</section><section className="section"><div className="grid">{data.products.filter(fits).map(p => <Card key={p.id} p={p} />)}</div></section></div>}
-      {tab === 'cart' && <Checkout {...{ data, states, account, trade, cart, setCart, t, nm, lang, go, onPlaced: (o: any) => { const next = [{ no: o.no, t: o.token, total: o.total, date: new Date().toLocaleDateString('en-MY') }, ...orders].slice(0, 30); setOrders(next); ls.set('orders', next); setCart([]); } }} />}
+      {tab === 'cart' && <Checkout {...{ data, states, account, trade, cart, setCart, t, nm, lang, go, onPlaced: (o: any) => { const next = [{ no: o.no, t: o.token, total: o.total, date: new Date().toLocaleDateString('en-MY') }, ...orders].slice(0, 30); setOrders(next); ls.set('orders', next); ls.set('cart', []); setCart([]); } }} />}
       {tab === 'acct' && <div className="wrap">
         <section className="section"><h1>{t('acct')}</h1></section>
         <section className="finder"><h2>{t('tradeTitle')}</h2>
@@ -185,6 +186,7 @@ function Checkout({ data, states, account, trade, cart, setCart, t, nm, lang, go
       if (!r.ok) throw new Error(j.error || 'failed');
       onPlaced(j);
       if (j.payUrl) { window.location.href = j.payUrl; return; }
+      if (pay === 'whatsapp') { window.location.href = `/order/${j.no}?t=${j.token}`; return; } // straight to the transfer details, QR and receipt upload
       setDone(j);
     } catch (e: any) { setErr(e.message === 'missing_address' ? t('needAddr') : t('failed')); } finally { setBusy(false); }
   };
@@ -197,7 +199,8 @@ function Checkout({ data, states, account, trade, cart, setCart, t, nm, lang, go
       <Opt name="how" val="pickup" cur={how} onPick={setHow} b={t('pickup')} s={t('pickupS')} />
       <Opt name="how" val="deliver" cur={how} onPick={setHow} b={t('deliver')} s={`${t('deliverS')} · ${rm(data.shipping.peninsular)} / Sabah, Sarawak ${rm(data.shipping.east)}`} /></div>
       {how === 'pickup' ? <div><label className="lab" htmlFor="pp">{t('where')}</label><select id="pp" value={pickupId} onChange={e => setPickupId(+e.target.value)}>{data.pickups.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-        {(() => { const p = data.pickups.find((x: any) => x.id === pickupId); return p ? <p className="note" style={{ margin: '6px 0 0' }}>{p.address}{p.hours ? ` · ${p.hours}` : ''}</p> : null; })()}</div>
+        {(() => { const p = data.pickups.find((x: any) => x.id === pickupId); if (!p) return null; const m = mapLinks(p);
+          return <><p className="note" style={{ margin: '6px 0 0' }}>{p.address}{p.hours ? ` · ${p.hours}` : ''}</p><span className="maps"><a href={m.waze} target="_blank" rel="noopener">Waze ↗</a><a href={m.google} target="_blank" rel="noopener">Google Maps ↗</a></span></>; })()}</div>
         : <><div><label className="lab" htmlFor="st">{t('state')}</label><select id="st" value={f.state} onChange={set('state')}>{states.map((s: string) => <option key={s}>{s}</option>)}</select></div>
           <div><label className="lab" htmlFor="ad">{t('addr')}</label><textarea id="ad" value={f.address} onChange={set('address')} autoComplete="street-address" /></div></>}
       <div className="finder" style={{ gap: 8 }}>

@@ -13,19 +13,21 @@ export type Product = {
 };
 export type Vehicle = { id: number; make: string; model: string; years: string };
 export type Category = { key: string; name_en: string; name_zh: string; name_ms: string };
-export type Pickup = { id: number; name: string; address: string; hours: string };
+export type MapLinks = { waze: string; google: string };
+export type Pickup = MapLinks & { id: number; name: string; address: string; hours: string; lat: number | null; lng: number | null };
 export type Account = { kind: 'retail' | 'workshop' | 'shop'; company: string; status: string; name: string; phone: string; email: string; address: string; state: string };
 export type Catalog = {
   products: Product[]; vehicles: Vehicle[]; brands: string[]; categories: Category[]; pickups: Pickup[]; states: string[];
   shipping: { peninsular: number; east: number; freeOver: number }; onlineFee: { pct: number; fixed: number };
   whatsapp: string; notice: string; onlinePayment: boolean; trade: boolean; level: 'retail' | 'workshop' | 'shop'; account: Account | null; bankDetails: string;
-  membership: Membership;
+  membership: Membership; duitnow: boolean;
 };
 export type Tier = { id: number; name: string; mark: string; min_points: number; discount_pct: number };
 export type Membership = { member: boolean; points: number; tier: Tier | null; next: Tier | null; pct: number; tiers: Tier[]; kinds: string[]; perRm: number; months: number };
 export type OrderSummary = { no: string; status: string; pay_status: string; payment: string; fulfilment: string; total: number; created_at: string; items: number };
 export type OrderDetail = OrderSummary & {
-  subtotal: number; shipping: number; fee: number; discount: number; tier_name: string; price_level: string; address: string; state: string; pickup: { name: string; address: string; hours: string } | null;
+  subtotal: number; shipping: number; fee: number; discount: number; tier_name: string; price_level: string; address: string; state: string; pickup: (MapLinks & { name: string; address: string; hours: string }) | null;
+  receipt_url: string; receipt_at: string | null; duitnow: { qr: string; name: string } | null;
   items: { sku: string; name: string; side: string; qty: number; unit_price: number; line_total: number; product_id: number }[];
   message: string; whatsapp: string; bankDetails: string;
 };
@@ -42,3 +44,7 @@ export async function call<T>(path: string, opts: { method?: string; body?: unkn
   if (!r.ok) throw new ApiError(j.error || 'network', r.status);
   return j as T;
 }
+
+/** Sends the bank transfer receipt (a base64 JPEG) for an order. Plain JSON works the same on iOS, Android and web. */
+export const uploadReceipt = (no: string, tok: string, image: string) =>
+  call<{ receipt_url: string }>(`/api/app/orders/${encodeURIComponent(no)}/receipt?t=${encodeURIComponent(tok)}`, { body: { image } });

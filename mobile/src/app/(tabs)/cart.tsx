@@ -13,6 +13,7 @@ import { rm } from '../../lib/format';
 import { Icon } from '../../components/Icon';
 import { Card, Chip, Money, Press, SkewButton, tap, thud } from '../../components/UI';
 import { NeedsCatalog } from '../../components/Screen';
+import { MapButtons } from '../../components/MapButtons';
 
 const EAST = ['Sabah', 'Sarawak', 'Labuan'];
 type Pay = 'pickup' | 'whatsapp' | 'cod' | 'online';
@@ -168,7 +169,8 @@ function CartInner() {
             {c.pickups.map((p, i) => (
               <Press key={p.id} onPress={() => { tap(); setPickupId(p.id); }} style={[s.row, i > 0 && s.rowLine]} accessibilityRole="radio" accessibilityState={{ checked: pickupId === p.id }}>
                 <View style={s.ri}><Icon name="pin" size={18} stroke={1.7} /></View>
-                <View style={{ flex: 1 }}><Text style={s.rowT}>{p.name}</Text><Text style={s.rowS}>{[p.address, p.hours].filter(Boolean).join(' · ')}</Text></View>
+                <View style={{ flex: 1 }}><Text style={s.rowT}>{p.name}</Text><Text style={s.rowS}>{[p.address, p.hours].filter(Boolean).join(' · ')}</Text>
+                  {pickupId === p.id || c.pickups.length === 1 ? <MapButtons links={p} /> : null}</View>
                 {c.pickups.length > 1 ? <View style={[s.radio, pickupId === p.id && s.radioOn]} /> : null}
               </Press>
             ))}
