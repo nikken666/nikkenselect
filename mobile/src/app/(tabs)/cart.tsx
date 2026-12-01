@@ -62,6 +62,10 @@ function CartInner() {
   const fee = pay === 'online' ? Math.round((sub + ship) * c.onlineFee.pct / 100) + c.onlineFee.fixed : 0;
   const count = lines.reduce((a, { l }) => a + l.qty, 0);
   const feeLabel = [c.onlineFee.pct ? `+${c.onlineFee.pct}%` : '', c.onlineFee.fixed ? `+ ${rm(c.onlineFee.fixed)}` : ''].filter(Boolean).join(' ');
+  const feeName = [c.onlineFee.pct ? `${c.onlineFee.pct}%` : '', c.onlineFee.fixed ? rm(c.onlineFee.fixed) : ''].filter(Boolean).join(' + ');
+  // what this order would cost extra if paid online; pickup and bank transfer save exactly that
+  const onlineExtra = c.onlinePayment && feeName ? Math.round((sub + ship) * c.onlineFee.pct / 100) + c.onlineFee.fixed : 0;
+  const saves = (k: Pay) => onlineExtra > 0 && (k === 'pickup' || k === 'whatsapp');
   const sideLabel = (sd: string) => (sd === 'L' ? t('left') : sd === 'R' ? t('right') : sd === 'LR' ? t('pairLR') : '');
 
   if (!lines.length) {
@@ -103,8 +107,12 @@ function CartInner() {
   const PayRow = ({ k, title, subT, free }: { k: Pay; title: string; subT: string; free: boolean }) => (
     <Press onPress={() => { tap(); setPay(k); }} style={[s.row, k !== payOptions[0] && s.rowLine]} accessibilityRole="radio" accessibilityState={{ checked: pay === k }}>
       <View style={[s.radio, pay === k && s.radioOn]} />
-      <View style={{ flex: 1 }}><Text style={s.rowT}>{title}</Text><Text style={s.rowS}>{subT}</Text></View>
-      <View style={[s.fee, !free && { backgroundColor: C.paper }]}><Text style={head(12, free ? C.ok : C.sub, 0.8)}>{free ? t('noFee') : feeLabel}</Text></View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.rowT}>{title}</Text><Text style={s.rowS}>{subT}</Text>
+        {saves(k) ? <Text style={[s.rowS, { color: C.ok, fontWeight: '600' }]}>{t('saveVsOnline', { amt: rm(onlineExtra) })}</Text> : null}
+      </View>
+      {saves(k) ? <View style={s.save}><Text style={head(12.5, '#fff', 0.8)}>{t('saveFee', { fee: feeName })}</Text></View>
+        : <View style={[s.fee, !free && { backgroundColor: C.paper }]}><Text style={head(12, free ? C.ok : C.sub, 0.8)}>{free ? t('noFee') : feeLabel}</Text></View>}
     </Press>
   );
   const payOptions: Pay[] = [...(how === 'pickup' ? ['pickup' as Pay] : []), 'whatsapp', ...(how === 'deliver' ? ['cod' as Pay] : []), ...(c.onlinePayment ? ['online' as Pay] : [])];
@@ -233,6 +241,7 @@ const s = StyleSheet.create({
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.6, borderColor: '#C9C8C2' },
   radioOn: { borderWidth: 6.5, borderColor: C.red },
   fee: { backgroundColor: C.okBg, paddingHorizontal: 7, paddingVertical: 5, borderRadius: 5 },
+  save: { backgroundColor: C.ok, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 5, transform: [{ skewX: '-8deg' }] },
   input: { fontSize: 15, color: C.ink, paddingHorizontal: 14, paddingVertical: 13 },
   sum: { marginHorizontal: 18, marginTop: 18, gap: 8 },
   sumRow: { flexDirection: 'row', justifyContent: 'space-between' },

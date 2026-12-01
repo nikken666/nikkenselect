@@ -36,7 +36,7 @@ const en = {
   retailNote: 'Individual accounts pay retail prices.', tradeNote: 'NIKKEN checks each business before its prices are switched on.',
   membership: 'Membership', points: 'Points', tierOff: '{pct}% off every order', toNext: '{pts} more points to {tier} (−{pct}%)', topTier: 'You are in the top tier',
   howPoints: 'Earn {n} point for every RM 1 of parts in completed orders{window}.', lastMonths: ' over the last {m} months', tiers: 'Tiers', memberOnly: 'Approved workshops and parts shops collect points and move up tiers for bigger discounts.',
-  youSave: 'You save', yourTier: 'Your tier', from: 'from {pts} pts', current: 'Current', joinToCollect: 'Sign up as a workshop or parts shop to collect points.',
+  saveFee: 'Save {fee}', saveVsOnline: 'Save {amt} compared with paying online', youSave: 'You save', yourTier: 'Your tier', from: 'from {pts} pts', current: 'Current', joinToCollect: 'Sign up as a workshop or parts shop to collect points.',
   shopAddress: 'Workshop address', availability: 'Availability', deleteAccount: 'Delete account', deleteConfirm: 'Tap again to permanently delete your trade account', privacy: 'Privacy policy',
 };
 type Dict = typeof en;
@@ -77,7 +77,7 @@ const zh: Dict = {
   retailNote: '个人账户按零售价。', tradeNote: '每个商家经 NIKKEN 审核后才开启专属价格。',
   membership: '会员', points: '积分', tierOff: '每单再减 {pct}%', toNext: '再 {pts} 积分升级到 {tier}（−{pct}%）', topTier: '已是最高等级',
   howPoints: '已完成订单的配件每 RM 1 得 {n} 积分{window}。', lastMonths: '（计算最近 {m} 个月）', tiers: '等级', memberOnly: '审核通过的车行和门市店可累积积分，等级越高折扣越多。',
-  youSave: '你省了', yourTier: '你的等级', from: '{pts} 积分起', current: '当前', joinToCollect: '注册为车行或门市店即可累积积分。',
+  saveFee: '省 {fee}', saveVsOnline: '比网上付款省 {amt}', youSave: '你省了', yourTier: '你的等级', from: '{pts} 积分起', current: '当前', joinToCollect: '注册为车行或门市店即可累积积分。',
   shopAddress: '车行地址', availability: '库存', deleteAccount: '删除账户', deleteConfirm: '再按一次即永久删除你的车行账户', privacy: '隐私政策',
 };
 
@@ -117,7 +117,7 @@ const ms: Dict = {
   retailNote: 'Akaun individu membayar harga runcit.', tradeNote: 'NIKKEN menyemak setiap perniagaan sebelum harganya diaktifkan.',
   membership: 'Keahlian', points: 'Mata', tierOff: 'Diskaun {pct}% setiap pesanan', toNext: '{pts} mata lagi ke {tier} (−{pct}%)', topTier: 'Anda di tahap tertinggi',
   howPoints: 'Dapat {n} mata bagi setiap RM 1 alat ganti dalam pesanan yang selesai{window}.', lastMonths: ' dalam {m} bulan terakhir', tiers: 'Tahap', memberOnly: 'Bengkel dan kedai alat ganti yang diluluskan kumpul mata dan naik tahap untuk diskaun lebih besar.',
-  youSave: 'Anda jimat', yourTier: 'Tahap anda', from: 'dari {pts} mata', current: 'Semasa', joinToCollect: 'Daftar sebagai bengkel atau kedai alat ganti untuk kumpul mata.',
+  saveFee: 'Jimat {fee}', saveVsOnline: 'Jimat {amt} berbanding bayar dalam talian', youSave: 'Anda jimat', yourTier: 'Tahap anda', from: 'dari {pts} mata', current: 'Semasa', joinToCollect: 'Daftar sebagai bengkel atau kedai alat ganti untuk kumpul mata.',
   shopAddress: 'Alamat bengkel', availability: 'Stok', deleteAccount: 'Padam akaun', deleteConfirm: 'Tekan sekali lagi untuk memadam akaun bengkel anda secara kekal', privacy: 'Dasar privasi',
 };
 

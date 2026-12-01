@@ -13,7 +13,7 @@ const en = {
   place: 'Place order', placing: 'Placing order…', need: 'Fill in your name and phone number.', needAddr: 'Fill in your delivery address and state.', failed: 'The order could not be placed. Please try again or contact us on WhatsApp.',
   acct: 'Account', tradeTitle: 'Workshop / parts shop account', tradeSub: 'See your business prices and order in bulk. NIKKEN approves each account.', tradeLogin: 'Log in or apply', signedAs: 'Signed in as', pending: 'Waiting for approval', logout: 'Log out',
   orders: 'My orders on this phone', noOrders: 'No orders yet.', lang: 'Language', operated: 'Nikken Select is operated by NIKKEN Marketing Sdn Bhd, official distributor of NIKKEN in Malaysia.',
-  contactWa: 'WhatsApp us',
+  contactWa: 'WhatsApp us', saveFee: 'Save {fee}',
 };
 type Dict = typeof en;
 const zh: Dict = {
@@ -30,7 +30,7 @@ const zh: Dict = {
   place: '确认下单', placing: '正在下单…', need: '请填写姓名和电话。', needAddr: '请填写送货地址和州属。', failed: '下单失败，请再试一次或用 WhatsApp 联系我们。',
   acct: '账户', tradeTitle: '车行 / 门市店账户', tradeSub: '查看批发价并批量下单。每个账户由 NIKKEN 审核。', tradeLogin: '登录或申请', signedAs: '已登录', pending: '等待审核', logout: '退出',
   orders: '本机的订单', noOrders: '还没有订单。', lang: '语言', operated: '日研优选由 NIKKEN Marketing Sdn Bhd 经营，NIKKEN 马来西亚官方代理。',
-  contactWa: 'WhatsApp 联系我们',
+  contactWa: 'WhatsApp 联系我们', saveFee: '省 {fee}',
 };
 const ms: Dict = {
   tShop: 'Kedai', tCar: 'Kereta saya', tCart: 'Troli', tAcct: 'Akaun',
@@ -46,7 +46,7 @@ const ms: Dict = {
   place: 'Buat pesanan', placing: 'Sedang membuat pesanan…', need: 'Isi nama dan nombor telefon.', needAddr: 'Isi alamat penghantaran dan negeri.', failed: 'Pesanan tidak berjaya. Cuba lagi atau hubungi kami di WhatsApp.',
   acct: 'Akaun', tradeTitle: 'Akaun bengkel / kedai alat ganti', tradeSub: 'Lihat harga borong dan buat pesanan pukal. NIKKEN meluluskan setiap akaun.', tradeLogin: 'Log masuk atau mohon', signedAs: 'Log masuk sebagai', pending: 'Menunggu kelulusan', logout: 'Log keluar',
   orders: 'Pesanan di telefon ini', noOrders: 'Belum ada pesanan.', lang: 'Bahasa', operated: 'Nikken Select dikendalikan oleh NIKKEN Marketing Sdn Bhd, pengedar rasmi NIKKEN di Malaysia.',
-  contactWa: 'WhatsApp kami',
+  contactWa: 'WhatsApp kami', saveFee: 'Jimat {fee}',
 };
 export const DICT: Record<Lang, Dict> = { en, zh, ms };
 export type Key = keyof Dict;

@@ -160,7 +160,10 @@ function Checkout({ data, states, account, trade, cart, setCart, t, nm, lang, go
   const ship = how !== 'deliver' ? 0 : data.shipping.freeOver > 0 && sub >= data.shipping.freeOver ? 0 : EAST.includes(f.state) ? data.shipping.east : data.shipping.peninsular;
   const pays = [...(how === 'pickup' ? ['pickup'] : []), 'whatsapp', ...(how === 'deliver' ? ['cod'] : []), ...(data.onlinePayment ? ['online'] : [])];
   const fee = pay === 'online' ? Math.round((sub + ship) * data.onlineFee.pct / 100) + data.onlineFee.fixed : 0;
-  const feeTxt = data.onlineFee.pct || data.onlineFee.fixed ? ` (+${[data.onlineFee.pct ? data.onlineFee.pct + '%' : '', data.onlineFee.fixed ? rm(data.onlineFee.fixed) : ''].filter(Boolean).join(' + ')})` : '';
+  const feeName = [data.onlineFee.pct ? data.onlineFee.pct + '%' : '', data.onlineFee.fixed ? rm(data.onlineFee.fixed) : ''].filter(Boolean).join(' + ');
+  const feeTxt = feeName ? ` (+${feeName})` : '';
+  const onlineExtra = data.onlinePayment && feeName ? Math.round((sub + ship) * data.onlineFee.pct / 100) + data.onlineFee.fixed : 0;
+  const saveTxt = (k: string) => (onlineExtra > 0 && (k === 'pickup' || k === 'whatsapp') ? ` · ${t('saveFee').replace('{fee}', feeName)} (${rm(onlineExtra)})` : '');
   useEffect(() => { if (!pays.includes(pay)) setPay(how === 'pickup' ? 'pickup' : 'whatsapp'); }, [how]); // eslint-disable-line
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
 
@@ -204,7 +207,7 @@ function Checkout({ data, states, account, trade, cart, setCart, t, nm, lang, go
         <div><label className="lab" htmlFor="nt">{t('note')}</label><input type="text" id="nt" value={f.note} onChange={set('note')} /></div>
       </div></section>
     <section className="section"><h2>{t('pay')}</h2><div className="opts">{pays.map(k => <Opt key={k} name="pay" val={k} cur={pay} onPick={setPay}
-      b={k === 'online' ? t('online') + feeTxt : k === 'whatsapp' ? t('wa') : k === 'pickup' ? t('atPick') : t('cod')} s={k === 'online' ? t('onlineS') : k === 'whatsapp' ? t('waS') : k === 'pickup' ? t('atPickS') : t('codS')} />)}</div></section>
+      b={k === 'online' ? t('online') + feeTxt : k === 'whatsapp' ? t('wa') + saveTxt(k) : k === 'pickup' ? t('atPick') + saveTxt(k) : t('cod')} s={k === 'online' ? t('onlineS') : k === 'whatsapp' ? t('waS') : k === 'pickup' ? t('atPickS') : t('codS')} />)}</div></section>
     <section className="section"><div className="sum"><span className="muted">{t('subtotal')}</span><span>{rm(sub)}</span><span className="muted">{t('delivery')}</span><span>{how === 'deliver' ? (ship ? rm(ship) : t('free')) : t('free')}</span>{fee > 0 && <><span className="muted">{t('fee')}</span><span>{rm(fee)}</span></>}<span className="tot">{t('total')}</span><span className="tot">{rm(sub + ship + fee)}</span></div>
       {err && <p className="err">{err}</p>}<button className="btn" disabled={busy} onClick={place}>{busy ? t('placing') : t('place')}</button></section>
   </div>);
