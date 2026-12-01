@@ -1,0 +1,41 @@
+// Talks to the Nikken Select server (the same one that runs the website and the staff admin).
+import { Platform } from 'react-native';
+import Constants from 'expo-constants';
+
+// The web preview (served by the shop site at /app) talks to the site it is served from; the phone apps use extra.apiUrl.
+const webOrigin = Platform.OS === 'web' && typeof window !== 'undefined' && /^https?:/.test(window.location.origin) ? window.location.origin : '';
+export const API = (process.env.EXPO_PUBLIC_API_URL || webOrigin || (Constants.expoConfig?.extra as any)?.apiUrl || 'https://nikkenselect.vercel.app').replace(/\/$/, '');
+
+export type Product = {
+  id: number; sku: string; brand: string; category: string; line: string; name_en: string; name_zh: string; name_ms: string;
+  features_en: string; features_zh: string; features_ms: string; image_url: string; price: number; retail_price: number;
+  sided: boolean; stock: number; warranty: string; vehicles: number[];
+};
+export type Vehicle = { id: number; make: string; model: string; years: string };
+export type Category = { key: string; name_en: string; name_zh: string; name_ms: string };
+export type Pickup = { id: number; name: string; address: string; hours: string };
+export type Account = { company: string; status: string; name: string; phone: string; email: string; address: string; state: string };
+export type Catalog = {
+  products: Product[]; vehicles: Vehicle[]; brands: string[]; categories: Category[]; pickups: Pickup[]; states: string[];
+  shipping: { peninsular: number; east: number; freeOver: number }; onlineFee: { pct: number; fixed: number };
+  whatsapp: string; notice: string; onlinePayment: boolean; trade: boolean; account: Account | null; bankDetails: string;
+};
+export type OrderSummary = { no: string; status: string; pay_status: string; payment: string; fulfilment: string; total: number; created_at: string; items: number };
+export type OrderDetail = OrderSummary & {
+  subtotal: number; shipping: number; fee: number; address: string; state: string; pickup: { name: string; address: string; hours: string } | null;
+  items: { sku: string; name: string; side: string; qty: number; unit_price: number; line_total: number; product_id: number }[];
+  message: string; whatsapp: string; bankDetails: string;
+};
+
+export class ApiError extends Error { constructor(public code: string, public status: number) { super(code); } }
+
+export async function call<T>(path: string, opts: { method?: string; body?: unknown; token?: string | null } = {}): Promise<T> {
+  const r = await fetch(API + path, {
+    method: opts.method || (opts.body ? 'POST' : 'GET'),
+    headers: { Accept: 'application/json', ...(opts.body ? { 'Content-Type': 'application/json' } : {}), ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new ApiError(j.error || 'network', r.status);
+  return j as T;
+}

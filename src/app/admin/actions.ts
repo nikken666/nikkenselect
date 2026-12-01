@@ -6,7 +6,8 @@ import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { q, one } from '@/lib/db';
 import { isAdmin, startAdmin, endAdmin, adminPasswordOk } from '@/lib/auth';
-import { ORDER_STATUS } from '@/lib/shop';
+import { ORDER_STATUS, getOrder } from '@/lib/shop';
+import { pushOrderUpdate } from '@/lib/push';
 
 async function guard() { if (!(await isAdmin())) redirect('/admin/login'); }
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
@@ -22,7 +23,12 @@ export async function updateOrder(fd: FormData) {
   await guard();
   const id = +s(fd, 'id'), status = s(fd, 'status'), pay = s(fd, 'pay_status');
   if (!(ORDER_STATUS as readonly string[]).includes(status) || !['paid', 'unpaid'].includes(pay)) throw new Error('bad status');
+  const before = await one<{ status: string; pay_status: string }>('SELECT status, pay_status FROM orders WHERE id=$1', [id]);
   await q('UPDATE orders SET status=$1, pay_status=$2, staff_note=$3, updated_at=now() WHERE id=$4', [status, pay, s(fd, 'staff_note'), id]);
+  if (before && (before.status !== status || before.pay_status !== pay)) {
+    const o = await getOrder('id', id);
+    if (o?.push_token) await pushOrderUpdate(o, before.status !== status ? status : pay === 'paid' ? 'paid' : '');
+  }
   revalidatePath('/admin'); redirect(`/admin/orders/${id}?saved=1`);
 }
 

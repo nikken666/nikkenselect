@@ -1,16 +1,21 @@
-import { NextResponse } from 'next/server';
+import { json as NextJson, preflight } from '@/lib/api';
+const NextResponse = { json: (b: unknown, init?: { status?: number }) => NextJson(b, init?.status ?? 200) };
 import { createOrder, getOrder, OrderError } from '@/lib/shop';
-import { tradeCustomer } from '@/lib/auth';
+import { tradeCustomer, tradeFromRequest } from '@/lib/auth';
 import { notifyNewOrder } from '@/lib/notify';
 import { createCheckout } from '@/lib/stripe';
 import { q } from '@/lib/db';
 
+export const OPTIONS = preflight;
+
 export async function POST(req: Request) {
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: 'bad_json' }, { status: 400 }); }
-  const c = await tradeCustomer();
+  const c = (await tradeFromRequest(req)) || (await tradeCustomer());
   try {
     const o = await createOrder(body, c?.status === 'approved' ? c : null);
+    const pushToken = typeof body.pushToken === 'string' ? body.pushToken.slice(0, 200) : '';
+    if (pushToken || body.source === 'app') await q('UPDATE orders SET push_token=$1, source=$2 WHERE id=$3', [pushToken, body.source === 'app' ? 'app' : 'web', o.id]);
     const full = await getOrder('id', o.id);
     let payUrl: string | undefined;
     if (body.payment === 'online') {

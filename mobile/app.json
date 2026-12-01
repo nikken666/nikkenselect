@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "Nikken Select",
+    "slug": "nikken-select",
+    "scheme": "nikkenselect",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F4F4F1",
+    "ios": {
+      "bundleIdentifier": "jp.nikkenauto.select",
+      "supportsTablet": false,
+      "buildNumber": "1",
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": { "CFBundleDisplayName": "Nikken Select" }
+    },
+    "android": {
+      "package": "jp.nikkenauto.select",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#CE3339",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-image",
+      "expo-web-browser",
+      "expo-localization",
+      [
+        "expo-splash-screen",
+        { "image": "./assets/splash-icon.png", "imageWidth": 120, "resizeMode": "contain", "backgroundColor": "#F4F4F1" }
+      ],
+      [
+        "expo-notifications",
+        { "color": "#CE3339" }
+      ]
+    ],
+    "extra": {
+      "apiUrl": "https://nikkenselect.vercel.app",
+      "router": {}
+    }
+  }
+}

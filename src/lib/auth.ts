@@ -21,6 +21,21 @@ export async function startAdmin() { cookies().set('ns_admin', await sign({ role
 export async function isAdmin() { return (await read('ns_admin'))?.role === 'admin'; }
 export function endAdmin() { cookies().delete('ns_admin'); }
 
+/** Bearer token for the mobile app (same signing key as the cookie sessions). */
+export async function tradeToken(id: number) { return sign({ role: 'trade', id }, 180); }
+/** Trade customer from an `Authorization: Bearer …` header (mobile app). */
+export async function tradeFromRequest(req: Request) {
+  const h = req.headers.get('authorization') || '';
+  const tok = h.startsWith('Bearer ') ? h.slice(7) : '';
+  if (!tok) return null;
+  try {
+    const s = (await jwtVerify(tok, secret())).payload as any as Sess;
+    if (s.role !== 'trade' || !s.id) return null;
+    return one<{ id: number; company: string; contact_name: string; phone: string; status: string; email: string; address: string; state: string }>(
+      'SELECT id, company, contact_name, phone, status, email, address, state FROM customers WHERE id=$1', [s.id]);
+  } catch { return null; }
+}
+
 export async function startTrade(id: number) { cookies().set('ns_trade', await sign({ role: 'trade', id }, 60), opts(60)); }
 export function endTrade() { cookies().delete('ns_trade'); }
 /** The signed-in trade customer, only when NIKKEN has approved the account. */
