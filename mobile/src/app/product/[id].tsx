@@ -72,8 +72,14 @@ function ProductInner() {
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 7, marginTop: 14 }}>
             <Money sen={p.price} size={36} />
             <Text style={head(13, C.sub, 1)}>{t('perPiece')}</Text>
-            {catalog!.trade ? <View style={s.trade}><Text style={head(11.5, '#fff', 1)}>{t('trade')}</Text></View> : null}
+            {p.price < p.retail_price ? <Text style={{ fontSize: 14, color: C.faint, textDecorationLine: 'line-through', marginLeft: 4 }}>RM {(p.retail_price / 100).toLocaleString('en-MY')}</Text> : null}
           </View>
+          {catalog!.trade || catalog!.membership.pct ? (
+            <View style={{ flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+              {catalog!.trade ? <View style={s.trade}><Text style={head(11.5, '#fff', 1)}>{catalog!.level === 'shop' ? t('partsShop') : t('workshop')} · {t('trade')}</Text></View> : null}
+              {catalog!.membership.pct && catalog!.membership.tier ? <View style={[s.trade, { backgroundColor: C.red }]}><Text style={head(11.5, '#fff', 1)}>{catalog!.membership.tier.mark} {catalog!.membership.tier.name} −{catalog!.membership.pct}%</Text></View> : null}
+            </View>
+          ) : null}
           {!catalog!.trade && !token ? <Press onPress={() => router.push({ pathname: '/account', params: { mode: 'apply', kind: 'trade' } })} style={{ marginTop: 4, alignSelf: 'flex-start' }}><Text style={{ fontSize: 12.5, color: C.sub, textDecorationLine: 'underline' }}>{t('tradeHint')}</Text></Press> : null}
 
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12, alignItems: 'center' }}>
@@ -131,7 +137,7 @@ const s = StyleSheet.create({
   cb: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center' },
   sheet: { marginTop: -24, backgroundColor: C.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 20 },
   fitline: { marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.blush, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9 },
-  trade: { backgroundColor: C.ink, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 4, marginLeft: 6 },
+  trade: { backgroundColor: C.ink, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 4 },
   step: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 12, height: 44 },
   sb: { width: 34, height: 44, alignItems: 'center', justifyContent: 'center' },
   specs: { flexDirection: 'row', gap: 8, marginTop: 12 },

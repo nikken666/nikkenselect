@@ -4,7 +4,7 @@ import { saveProduct, deleteProduct } from '../../../actions';
 
 export default async function EditProduct({ params }: { params: { id: string } }) {
   const isNew = params.id === 'new';
-  const p = isNew ? { sku: '', brand: 'NIKKEN', category: 'suspension', line: '', name_en: '', name_zh: '', name_ms: '', features_en: '', features_zh: '', features_ms: '', image_url: '', retail_price: 0, trade_price: 0, sided: false, stock: 0, warranty: '', active: true, sort: 0 }
+  const p = isNew ? { sku: '', brand: 'NIKKEN', category: 'suspension', line: '', name_en: '', name_zh: '', name_ms: '', features_en: '', features_zh: '', features_ms: '', image_url: '', retail_price: 0, trade_price: 0, shop_price: 0, sided: false, stock: 0, warranty: '', active: true, sort: 0 }
     : await one<any>('SELECT p.*, b.name AS brand, c.key AS category FROM products p LEFT JOIN brands b ON b.id=p.brand_id LEFT JOIN categories c ON c.id=p.category_id WHERE p.id=$1', [+params.id]);
   if (!p) notFound();
   const [cats, brands, vehicles, fits] = await Promise.all([
@@ -30,8 +30,9 @@ export default async function EditProduct({ params }: { params: { id: string } }
         {T('features_en', 'Points — English', p.features_en)}{T('features_zh', 'Points — 中文', p.features_zh)}{T('features_ms', 'Points — BM', p.features_ms)}
       </div></div>
       <div className="panelbox"><b>Price and stock</b><div className="form2">
-        {F('retail', 'Retail price (RM, per piece)', (p.retail_price / 100).toFixed(2), { inputMode: 'decimal' })}
-        {F('trade', 'Trade price (RM, per piece)', (p.trade_price / 100).toFixed(2), { inputMode: 'decimal' })}
+        {F('retail', 'Retail price 零售价 (RM, per piece)', (p.retail_price / 100).toFixed(2), { inputMode: 'decimal' })}
+        {F('trade', 'Workshop price 车行价 (RM, per piece)', (p.trade_price / 100).toFixed(2), { inputMode: 'decimal' })}
+        {F('shop', 'Parts shop price 门市店价 (RM, per piece)', (p.shop_price / 100).toFixed(2), { inputMode: 'decimal' })}
         {F('stock', 'Stock (pieces)', p.stock, { inputMode: 'numeric' })}
         {F('warranty', 'Warranty', p.warranty)}
         {F('sort', 'Sort order (smaller shows first)', p.sort, { inputMode: 'numeric' })}

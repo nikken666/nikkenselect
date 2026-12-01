@@ -1,7 +1,8 @@
 import { json as NextJson, preflight } from '@/lib/api';
 const NextResponse = { json: (b: unknown, init?: { status?: number }) => NextJson(b, init?.status ?? 200) };
 import { createOrder, getOrder, OrderError } from '@/lib/shop';
-import { tradeCustomer, tradeFromRequest, getsTradePrice } from '@/lib/auth';
+import { tradeCustomer, tradeFromRequest } from '@/lib/auth';
+import { pricingFor } from '@/lib/pricing';
 import { notifyNewOrder } from '@/lib/notify';
 import { createCheckout } from '@/lib/stripe';
 import { q } from '@/lib/db';
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
   const c = (await tradeFromRequest(req)) || (await tradeCustomer());
   try {
     const signedIn = c && c.status !== 'deleted' ? c : null;
-    const o = await createOrder(body, { customerId: signedIn?.id ?? null, trade: getsTradePrice(signedIn) });
+    const o = await createOrder(body, { customerId: signedIn?.id ?? null, pricing: await pricingFor(signedIn) });
     const pushToken = typeof body.pushToken === 'string' ? body.pushToken.slice(0, 200) : '';
     if (pushToken || body.source === 'app') await q('UPDATE orders SET push_token=$1, source=$2 WHERE id=$3', [pushToken, body.source === 'app' ? 'app' : 'web', o.id]);
     const full = await getOrder('id', o.id);

@@ -30,10 +30,12 @@ export async function seedIfEmpty(db: DB) {
       F(['Complete electric rack', 'Factory tested before dispatch', 'Direct fit, no modification']), F(['完整电动转向机', '出厂前逐台测试', '直接安装，无需改装']), F(['Rak elektrik lengkap', 'Diuji di kilang sebelum dihantar', 'Terus pasang, tiada ubah suai']),
       '/products/nikken-rack.webp', 129000, 99000, false],
   ] as const;
+  const SHOP: Record<string, number> = { 'NK-ULX-FS': 19500, 'NK-ULX-RS': 11300, 'NK-ULX-LA': 13400, 'NK-DS': 22500, 'NK-EPS': 89000 };
   for (const [i, p] of P.entries()) {
     await db.query(`INSERT INTO products (sku, brand_id, category_id, line, name_en, name_zh, name_ms, features_en, features_zh, features_ms, image_url, retail_price, trade_price, sided, stock, warranty, sort)
       VALUES ($1, (SELECT id FROM brands WHERE name='NIKKEN'), (SELECT id FROM categories WHERE key=$2), $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, 20, '12 months / 20,000 km', $14)`,
       [p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], p[11], p[12], i]);
+    await db.query('UPDATE products SET shop_price=$1 WHERE sku=$2', [SHOP[p[0]] || 0, p[0]]);
   }
   const V: [string, string, string, string[]][] = [
     ['Perodua', 'Myvi', '2018–', ['NK-ULX-FS', 'NK-ULX-RS', 'NK-ULX-LA', 'NK-DS', 'NK-EPS']],

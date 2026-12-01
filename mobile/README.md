@@ -10,7 +10,7 @@ The customer app for Nikken Select 日研优选, built with Expo (React Native).
 - **Product**: photo, fit check, left / right / pair, quantity, warranty, stock, the cars it fits.
 - **Cart & checkout**: pick up (free) or delivery, contact details, payment: pay at pickup, bank transfer, cash on delivery (all no fee) or online by card / FPX / GrabPay through Stripe (the fee set in admin is added).
 - **Order**: progress (received → confirmed → ready / shipped → completed), totals, send the order on WhatsApp, bank details.
-- **Me**: workshop / dealer login or application (trade prices after approval), account deletion, my orders, language (English, 中文, BM), privacy policy.
+- **Me**: sign up or log in as an individual (retail prices), workshop or parts shop (their own prices after approval); membership card with points, tier and progress, tiers screen; account deletion, my orders, language (English, 中文, BM), privacy policy.
 - **Push notifications** when staff change an order's status in the admin (needs the EAS project id, see below).
 
 ## Try it

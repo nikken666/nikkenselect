@@ -18,7 +18,7 @@ export async function GET(req: Request, { params }: { params: { no: string } }) 
   const s = await getSettings();
   return json({
     no: o.no, status: o.status, pay_status: o.pay_status, payment: o.payment, fulfilment: o.fulfilment, created_at: o.created_at,
-    subtotal: o.subtotal, shipping: o.shipping, fee: o.fee, total: o.total, address: o.address, state: o.state,
+    subtotal: o.subtotal, shipping: o.shipping, fee: o.fee, total: o.total, discount: o.discount, tier_name: o.tier_name, price_level: o.price_level, address: o.address, state: o.state,
     pickup: o.pickup_name ? { name: o.pickup_name, address: o.pickup_address, hours: o.pickup_hours } : null,
     items: o.items.map((i: any) => ({ sku: i.sku, name: i.name, side: i.side, qty: i.qty, unit_price: i.unit_price, line_total: i.line_total, product_id: i.product_id })),
     message: orderMessage(o), whatsapp: s.whatsapp || '', bankDetails: o.payment === 'whatsapp' ? s.bank_details || '' : '',

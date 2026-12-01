@@ -92,6 +92,7 @@ export default function OrderScreen() {
               <View style={s.sumRow}><Text style={s.sumL}>{t('subtotal')}</Text><Text style={s.sumV}>{rm(o.subtotal)}</Text></View>
               <View style={s.sumRow}><Text style={s.sumL}>{t('deliveryFee')}</Text><Text style={s.sumV}>{o.shipping ? rm(o.shipping) : t('free')}</Text></View>
               {o.fee ? <View style={s.sumRow}><Text style={s.sumL}>{t('onlineFee')}</Text><Text style={s.sumV}>{rm(o.fee)}</Text></View> : null}
+              {o.discount ? <View style={s.sumRow}><Text style={[s.sumL, { color: C.ok }]}>{t('youSave')} · {o.tier_name}</Text><Text style={[s.sumV, { color: C.ok }]}>{rm(o.discount)}</Text></View> : null}
               <View style={[s.sumRow, { marginTop: 4 }]}><Text style={head(18)}>{t('total')}</Text><Text style={head(24)}>{rm(o.total)}</Text></View>
             </View>
           </Card>

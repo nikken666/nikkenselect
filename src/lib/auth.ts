@@ -1,4 +1,4 @@
-// Signed-cookie sessions for staff (admin) and trade customers (workshops / dealers).
+// Signed-cookie sessions for staff (admin) and customers (individuals, workshops, parts shops).
 import 'server-only';
 import { cookies } from 'next/headers';
 import { SignJWT, jwtVerify } from 'jose';
@@ -6,11 +6,9 @@ import { one } from './db';
 
 const secret = () => new TextEncoder().encode(process.env.SESSION_SECRET || 'dev-only-secret-change-me-in-production');
 type Sess = { role: 'admin' | 'trade'; id?: number };
-/** A customer account: kind 'retail' (individual, retail prices) or 'trade' (workshop / dealer, trade prices once approved). */
+/** A customer account: kind 'retail' (individual, retail prices), 'workshop' or 'shop' (parts shop); the last two get their own prices once approved. */
 export type Customer = { id: number; kind: string; company: string; contact_name: string; phone: string; status: string; email: string; address: string; state: string };
-/** Only approved workshop / dealer accounts see trade prices. */
-export const getsTradePrice = (c: Customer | null | undefined) => !!c && c.kind === 'trade' && c.status === 'approved';
-export const accountJson = (c: Customer) => ({ kind: c.kind === 'retail' ? 'retail' : 'trade', company: c.company, status: c.status, name: c.contact_name, phone: c.phone, email: c.email, address: c.address, state: c.state });
+export const accountJson = (c: Customer) => ({ kind: c.kind === 'retail' ? 'retail' : c.kind === 'shop' ? 'shop' : 'workshop', company: c.company, status: c.status, name: c.contact_name, phone: c.phone, email: c.email, address: c.address, state: c.state });
 
 async function sign(s: Sess, days: number) {
   return new SignJWT(s as any).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime(`${days}d`).sign(secret());

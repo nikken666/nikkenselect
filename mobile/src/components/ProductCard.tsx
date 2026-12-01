@@ -23,7 +23,10 @@ export function ProductCard({ p, width }: { p: Product; width?: number }) {
       <Text style={[head(11.5, C.red, 1), { marginTop: 10 }]} numberOfLines={1}>{p.brand}{p.line ? ` ${p.line}` : ''}</Text>
       <Text style={s.name} numberOfLines={2}>{name(p)}</Text>
       <View style={s.row}>
-        <Money sen={p.price} />
+        <View style={{ flexShrink: 1 }}>
+          <Money sen={p.price} />
+          {p.price < p.retail_price ? <Text style={{ fontSize: 11, color: C.faint, textDecorationLine: 'line-through' }} numberOfLines={1}>RM {(p.retail_price / 100).toLocaleString('en-MY')}</Text> : null}
+        </View>
         <Press hitSlop={8} accessibilityLabel={t('addToCart')} onPress={() => { thud(); addLine({ id: p.id, side: p.sided ? 'LR' : '', qty: 1 }); }} style={s.add}>
           <Icon name="plus" size={16} color="#fff" stroke={2.4} />
         </Press>

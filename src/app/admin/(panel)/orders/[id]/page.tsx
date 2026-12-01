@@ -20,11 +20,12 @@ export default async function OrderDetail({ params, searchParams }: { params: { 
     <h1>{o.no}</h1>
     {searchParams.saved && <p className="paid" style={{ margin: 0 }}>Saved.</p>}
     <div className="form2">
-      <div className="panelbox"><b>Customer</b><span>{o.name}{o.is_trade && <> · <span className="st">trade: {o.company}</span></>}</span><span>{o.phone}{o.email && ` · ${o.email}`}</span>
+      <div className="panelbox"><b>Customer</b><span>{o.name}{o.is_trade && <> · <span className="st">{o.price_level === 'shop' ? 'parts shop' : 'workshop'}: {o.company}</span></>}</span><span>{o.phone}{o.email && ` · ${o.email}`}</span>
         <a className="btn sm" style={{ textDecoration: 'none', textAlign: 'center' }} href={`https://wa.me/${phone}?text=${encodeURIComponent(msgFor(o))}`} target="_blank" rel="noopener">WhatsApp customer</a></div>
       <div className="panelbox"><b>{o.fulfilment === 'pickup' ? 'Pickup' : 'Delivery'}</b>
         <span>{o.fulfilment === 'pickup' ? `${o.pickup_name} · ${o.pickup_address}` : `${o.address}, ${o.state}`}</span>
         <span className="muted">Payment: {PAY_EN[o.payment]}{o.gateway_ref && ` · Stripe ${o.gateway_ref}`}</span>
+        <span className="muted">Price level: {o.price_level === 'shop' ? 'Parts shop' : o.price_level === 'workshop' ? 'Workshop' : 'Retail'}{o.tier_name ? ` · Tier ${o.tier_name}` : ''}</span>
         {o.customer_note && <span>Customer note: {o.customer_note}</span>}
         <span className="muted">Placed {new Date(o.created_at).toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur' })}</span></div>
     </div>
@@ -32,6 +33,7 @@ export default async function OrderDetail({ params, searchParams }: { params: { 
       {o.items.map((i: any) => <tr key={i.id}><td>{i.sku}</td><td>{i.name}</td><td>{SIDE_EN[i.side]}</td><td className="num">{i.qty}</td><td className="num">{rm(i.unit_price)}</td><td className="num">{rm(i.line_total)}</td></tr>)}
       <tr><td colSpan={5} className="num muted">Subtotal</td><td className="num">{rm(o.subtotal)}</td></tr>
       <tr><td colSpan={5} className="num muted">Delivery</td><td className="num">{rm(o.shipping)}</td></tr>
+      {o.discount > 0 && <tr><td colSpan={5} className="num muted">Member discount {o.tier_name} (already in the prices above)</td><td className="num">−{rm(o.discount)}</td></tr>}
       {o.fee > 0 && <tr><td colSpan={5} className="num muted">Online payment fee (paid by customer)</td><td className="num">{rm(o.fee)}</td></tr>}
       <tr><td colSpan={5} className="num"><b>Total</b></td><td className="num"><b>{rm(o.total)}</b></td></tr>
     </tbody></table></div>

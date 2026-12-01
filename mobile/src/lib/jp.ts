@@ -21,5 +21,6 @@ export const JP = {
   thanks: 'ありがとうございます',
   quality: '日本品質',
   received: '受付',
+  member: '会員', points: 'ポイント', rank: '会員ランク', tierMarks: '梅竹松金銀銅',
   cat: { suspension: '足回り', drivetrain: '駆動系', steering: 'ステアリング', brakes: 'ブレーキ', engine: 'エンジン', oils: 'オイル' } as Record<string, string>,
 };

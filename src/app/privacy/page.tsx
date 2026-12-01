@@ -11,12 +11,12 @@ export default function Privacy() {
       <ul>
         <li>Details you give when you order: name, phone number, email (optional), delivery address and state, and notes.</li>
         <li>Your orders: the parts, quantities, prices, pickup point or delivery, payment method and status.</li>
-        <li>For workshop / dealer accounts: company name, SSM registration number, contact person, phone, email, address and a password (stored only as a secure hash).</li>
+        <li>For workshop and parts shop accounts: company name, SSM registration number, contact person, phone, email, address and a password (stored only as a secure hash).</li>
         <li>If you allow notifications, a push token so we can tell you when your order is confirmed, ready or shipped.</li>
         <li>The car you choose in "My garage", the cart and your language are kept on your phone only.</li>
       </ul>
       <h2 style={h2}>How we use it</h2>
-      <p>To process and deliver your orders, contact you about them (including on WhatsApp), show trade prices to approved workshops, send order notifications, and keep records required for accounting.</p>
+      <p>To process and deliver your orders, contact you about them (including on WhatsApp), show trade prices to approved workshops and parts shops, run the membership points and tiers, send order notifications, and keep records required for accounting.</p>
       <h2 style={h2}>Who we share it with</h2>
       <p>Only with the services needed to complete your order: the payment processor when you pay online (Stripe), the courier when you choose delivery, and our hosting providers. We do not sell your data.</p>
       <h2 style={h2}>How long we keep it</h2>

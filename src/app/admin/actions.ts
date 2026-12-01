@@ -54,18 +54,18 @@ export async function saveProduct(fd: FormData) {
   await q('INSERT INTO brands (name) VALUES ($1) ON CONFLICT (name) DO NOTHING', [brand]);
   const img = (await saveImage(fd.get('image') as File | null)) ?? s(fd, 'image_url');
   const vals = [s(fd, 'sku'), brand, s(fd, 'category'), s(fd, 'line'), s(fd, 'name_en'), s(fd, 'name_zh'), s(fd, 'name_ms'),
-    s(fd, 'features_en'), s(fd, 'features_zh'), s(fd, 'features_ms'), img, sen(s(fd, 'retail')), sen(s(fd, 'trade')),
+    s(fd, 'features_en'), s(fd, 'features_zh'), s(fd, 'features_ms'), img, sen(s(fd, 'retail')), sen(s(fd, 'trade')), sen(s(fd, 'shop')),
     fd.get('sided') === 'on', parseInt(s(fd, 'stock') || '0') || 0, s(fd, 'warranty'), fd.get('active') === 'on', parseInt(s(fd, 'sort') || '0') || 0];
   if (!vals[0] || !vals[4]) throw new Error('Part number and English name are required');
   let pid: number;
   if (id === 'new') {
-    const [r] = await q<{ id: number }>(`INSERT INTO products (sku, brand_id, category_id, line, name_en, name_zh, name_ms, features_en, features_zh, features_ms, image_url, retail_price, trade_price, sided, stock, warranty, active, sort)
-      VALUES ($1,(SELECT id FROM brands WHERE name=$2),(SELECT id FROM categories WHERE key=$3),$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id`, vals);
+    const [r] = await q<{ id: number }>(`INSERT INTO products (sku, brand_id, category_id, line, name_en, name_zh, name_ms, features_en, features_zh, features_ms, image_url, retail_price, trade_price, shop_price, sided, stock, warranty, active, sort)
+      VALUES ($1,(SELECT id FROM brands WHERE name=$2),(SELECT id FROM categories WHERE key=$3),$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING id`, vals);
     pid = r.id;
   } else {
     pid = +id;
     await q(`UPDATE products SET sku=$1, brand_id=(SELECT id FROM brands WHERE name=$2), category_id=(SELECT id FROM categories WHERE key=$3), line=$4, name_en=$5, name_zh=$6, name_ms=$7,
-      features_en=$8, features_zh=$9, features_ms=$10, image_url=$11, retail_price=$12, trade_price=$13, sided=$14, stock=$15, warranty=$16, active=$17, sort=$18 WHERE id=$19`, [...vals, pid]);
+      features_en=$8, features_zh=$9, features_ms=$10, image_url=$11, retail_price=$12, trade_price=$13, shop_price=$14, sided=$15, stock=$16, warranty=$17, active=$18, sort=$19 WHERE id=$20`, [...vals, pid]);
   }
   const vs = fd.getAll('vehicles').map(Number).filter(Boolean);
   await q('DELETE FROM fitments WHERE product_id=$1', [pid]);
@@ -111,7 +111,7 @@ export async function savePickup(fd: FormData) {
   revalidatePath('/'); redirect('/admin/settings?saved=1');
 }
 
-/** CSV columns: sku,brand,category,line,name_en,name_zh,name_ms,retail,trade,sided,stock,warranty,fits
+/** CSV columns: sku,brand,category,line,name_en,name_zh,name_ms,retail,workshop,shop,sided,stock,warranty,fits ('trade' is read as workshop)
  *  fits = vehicles separated by ";" written as "Make Model (Years)" or "Make Model". */
 export async function importCsv(fd: FormData) {
   await guard();
@@ -127,12 +127,12 @@ export async function importCsv(fd: FormData) {
     await q('INSERT INTO brands (name) VALUES ($1) ON CONFLICT (name) DO NOTHING', [brand]);
     const cat = col(r, 'category').toLowerCase();
     if (cat) await q('INSERT INTO categories (key, name_en) VALUES ($1,$2) ON CONFLICT (key) DO NOTHING', [cat, cat[0].toUpperCase() + cat.slice(1)]);
-    const [p] = await q<{ id: number }>(`INSERT INTO products (sku, brand_id, category_id, line, name_en, name_zh, name_ms, retail_price, trade_price, sided, stock, warranty)
-      VALUES ($1,(SELECT id FROM brands WHERE name=$2),(SELECT id FROM categories WHERE key=$3),$4,$5,$6,$7,$8,$9,$10,$11,$12)
+    const [p] = await q<{ id: number }>(`INSERT INTO products (sku, brand_id, category_id, line, name_en, name_zh, name_ms, retail_price, trade_price, sided, stock, warranty, shop_price)
+      VALUES ($1,(SELECT id FROM brands WHERE name=$2),(SELECT id FROM categories WHERE key=$3),$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
       ON CONFLICT (sku) DO UPDATE SET brand_id=EXCLUDED.brand_id, category_id=EXCLUDED.category_id, line=EXCLUDED.line, name_en=EXCLUDED.name_en,
-        name_zh=EXCLUDED.name_zh, name_ms=EXCLUDED.name_ms, retail_price=EXCLUDED.retail_price, trade_price=EXCLUDED.trade_price, sided=EXCLUDED.sided, stock=EXCLUDED.stock, warranty=EXCLUDED.warranty
-      RETURNING id`, [col(r, 'sku'), brand, cat || null, col(r, 'line'), col(r, 'name_en'), col(r, 'name_zh'), col(r, 'name_ms'), sen(col(r, 'retail')), sen(col(r, 'trade')),
-      /^(1|y|yes|true)$/i.test(col(r, 'sided')), parseInt(col(r, 'stock')) || 0, col(r, 'warranty')]);
+        name_zh=EXCLUDED.name_zh, name_ms=EXCLUDED.name_ms, retail_price=EXCLUDED.retail_price, trade_price=EXCLUDED.trade_price, shop_price=EXCLUDED.shop_price, sided=EXCLUDED.sided, stock=EXCLUDED.stock, warranty=EXCLUDED.warranty
+      RETURNING id`, [col(r, 'sku'), brand, cat || null, col(r, 'line'), col(r, 'name_en'), col(r, 'name_zh'), col(r, 'name_ms'), sen(col(r, 'retail')), sen(col(r, 'workshop') || col(r, 'trade')),
+      /^(1|y|yes|true)$/i.test(col(r, 'sided')), parseInt(col(r, 'stock')) || 0, col(r, 'warranty'), sen(col(r, 'shop'))]);
     for (const v of col(r, 'fits').split(';').map(x => x.trim()).filter(Boolean)) {
       const m = v.match(/^(\S+)\s+(.+?)(?:\s*\(([^)]*)\))?$/);
       if (!m) continue;
@@ -154,4 +154,44 @@ function parseCsv(t: string): string[][] {
   }
   row.push(cell); if (row.some(x => x.trim())) out.push(row);
   return out;
+}
+
+/** Saves the whole price table at once (fields retail_<id>, workshop_<id>, shop_<id>). */
+export async function savePrices(fd: FormData) {
+  await guard();
+  const ids = new Set<number>();
+  fd.forEach((_, k) => { const m = k.match(/^(retail|workshop|shop)_(\d+)$/); if (m) ids.add(+m[2]); });
+  for (const id of ids) {
+    await q('UPDATE products SET retail_price=$1, trade_price=$2, shop_price=$3 WHERE id=$4',
+      [sen(s(fd, `retail_${id}`)), sen(s(fd, `workshop_${id}`)), sen(s(fd, `shop_${id}`)), id]);
+  }
+  revalidatePath('/'); redirect('/admin/prices?saved=1');
+}
+
+export async function saveTier(fd: FormData) {
+  await guard();
+  const id = s(fd, 'id'), name = s(fd, 'name').slice(0, 40), mark = s(fd, 'mark').slice(0, 2);
+  const min = Math.max(0, parseInt(s(fd, 'min_points').replace(/[^\d]/g, '') || '0')), pct = Math.min(50, Math.max(0, parseFloat(s(fd, 'discount_pct')) || 0));
+  if (!name) redirect('/admin/membership?e=name');
+  if (id === 'new') await q('INSERT INTO tiers (name, mark, min_points, discount_pct) VALUES ($1,$2,$3,$4)', [name, mark, min, pct]);
+  else await q('UPDATE tiers SET name=$1, mark=$2, min_points=$3, discount_pct=$4 WHERE id=$5', [name, mark, min, pct, +id]);
+  revalidatePath('/'); redirect('/admin/membership?saved=1');
+}
+export async function deleteTier(fd: FormData) {
+  await guard();
+  await q('DELETE FROM tiers WHERE id=$1', [+s(fd, 'id')]);
+  revalidatePath('/'); redirect('/admin/membership?saved=1');
+}
+export async function saveRules(fd: FormData) {
+  await guard();
+  const kinds = ['retail', 'workshop', 'shop'].filter(k => fd.get(`kind_${k}`) === 'on').join(',');
+  const kv: Record<string, string> = { tier_kinds: kinds, points_per_rm: String(Math.max(0, parseFloat(s(fd, 'points_per_rm')) || 0)), points_months: String(Math.max(0, parseInt(s(fd, 'points_months')) || 0)) };
+  for (const [k, v] of Object.entries(kv)) await q('INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value', [k, v]);
+  revalidatePath('/'); redirect('/admin/membership?saved=1');
+}
+export async function adjustPoints(fd: FormData) {
+  await guard();
+  const n = parseInt(s(fd, 'points').replace(/[^\d-]/g, '') || '0');
+  if (n) await q('UPDATE customers SET points_adjust = points_adjust + $1, note = trim(note || $2) WHERE id=$3', [n, ` [${new Date().toISOString().slice(0, 10)} ${n > 0 ? '+' : ''}${n} pts${s(fd, 'reason') ? ': ' + s(fd, 'reason').slice(0, 80) : ''}]`, +s(fd, 'id')]);
+  redirect(`/admin/trade?k=${s(fd, 'k') || 'workshop'}&saved=1`);
 }

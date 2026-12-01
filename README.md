@@ -3,8 +3,9 @@
 Online parts shop for NIKKEN Marketing Sdn Bhd (Malaysia): car owners and approved workshops order parts from NIKKEN and the other brands NIKKEN Marketing distributes.
 
 - **Shop** (`/`): find parts by car, brand and category filters, English / 中文 / BM, cart, pickup or delivery, payment by WhatsApp + bank transfer, pay at pickup, cash on delivery, or online (Stripe: card, FPX, GrabPay; the processing fee set in admin is added for the customer). Installs to the phone home screen.
-- **Trade accounts** (`/trade`): workshops and dealers apply; once approved by staff they see trade prices.
-- **Admin** (`/admin`): orders (status, payment, WhatsApp the customer), products (prices, stock, photos, fitment), car models, trade account approval, CSV import, settings (WhatsApp number, delivery fees, bank details, pickup points).
+- **Accounts and prices**: individuals sign up and pay retail prices; workshops and parts shops apply and, once approved, get their own price level (each product has a retail, workshop and parts shop price).
+- **Membership**: customers in the chosen account types earn points on goods in completed orders (1 point per RM 1 by default); tiers (Member, Bronze 梅, Silver 竹, Gold 松 by default) take an extra % off. Tiers, discounts and rules are set in `/admin/membership`.
+- **Admin** (`/admin`): orders (status, payment, WhatsApp the customer), products (stock, photos, fitment), all prices in one table (`/admin/prices`), car models, customers (approve workshops and parts shops, points and manual point adjustments), membership tiers, CSV import (columns retail, workshop, shop), settings (WhatsApp number, delivery fees, bank details, pickup points).
 
 Prices are always calculated on the server from the database. Money is stored in sen.
 

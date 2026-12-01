@@ -8,21 +8,24 @@ export const API = (process.env.EXPO_PUBLIC_API_URL || webOrigin || (Constants.e
 
 export type Product = {
   id: number; sku: string; brand: string; category: string; line: string; name_en: string; name_zh: string; name_ms: string;
-  features_en: string; features_zh: string; features_ms: string; image_url: string; price: number; retail_price: number;
+  features_en: string; features_zh: string; features_ms: string; image_url: string; price: number; base_price: number; retail_price: number;
   sided: boolean; stock: number; warranty: string; vehicles: number[];
 };
 export type Vehicle = { id: number; make: string; model: string; years: string };
 export type Category = { key: string; name_en: string; name_zh: string; name_ms: string };
 export type Pickup = { id: number; name: string; address: string; hours: string };
-export type Account = { kind: 'retail' | 'trade'; company: string; status: string; name: string; phone: string; email: string; address: string; state: string };
+export type Account = { kind: 'retail' | 'workshop' | 'shop'; company: string; status: string; name: string; phone: string; email: string; address: string; state: string };
 export type Catalog = {
   products: Product[]; vehicles: Vehicle[]; brands: string[]; categories: Category[]; pickups: Pickup[]; states: string[];
   shipping: { peninsular: number; east: number; freeOver: number }; onlineFee: { pct: number; fixed: number };
-  whatsapp: string; notice: string; onlinePayment: boolean; trade: boolean; account: Account | null; bankDetails: string;
+  whatsapp: string; notice: string; onlinePayment: boolean; trade: boolean; level: 'retail' | 'workshop' | 'shop'; account: Account | null; bankDetails: string;
+  membership: Membership;
 };
+export type Tier = { id: number; name: string; mark: string; min_points: number; discount_pct: number };
+export type Membership = { member: boolean; points: number; tier: Tier | null; next: Tier | null; pct: number; tiers: Tier[]; kinds: string[]; perRm: number; months: number };
 export type OrderSummary = { no: string; status: string; pay_status: string; payment: string; fulfilment: string; total: number; created_at: string; items: number };
 export type OrderDetail = OrderSummary & {
-  subtotal: number; shipping: number; fee: number; address: string; state: string; pickup: { name: string; address: string; hours: string } | null;
+  subtotal: number; shipping: number; fee: number; discount: number; tier_name: string; price_level: string; address: string; state: string; pickup: { name: string; address: string; hours: string } | null;
   items: { sku: string; name: string; side: string; qty: number; unit_price: number; line_total: number; product_id: number }[];
   message: string; whatsapp: string; bankDetails: string;
 };

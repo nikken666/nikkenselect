@@ -11,14 +11,15 @@ import { Icon } from '../components/Icon';
 import { Card, Press, Segmented, SkewButton } from '../components/UI';
 
 type Mode = 'login' | 'apply';
-type Kind = 'retail' | 'trade';
+type Kind = 'retail' | 'workshop' | 'shop';
 
 export default function Account() {
   const params = useLocalSearchParams<{ mode?: string; kind?: string }>();
   const { t, setToken, setContact, contact, catalog } = useApp();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>(params.mode === 'apply' ? 'apply' : 'login');
-  const [kind, setKind] = useState<Kind>(params.kind === 'trade' ? 'trade' : 'retail');
+  const [kind, setKind] = useState<Kind>(params.kind === 'shop' ? 'shop' : params.kind === 'workshop' || params.kind === 'trade' ? 'workshop' : 'retail');
+  const business = kind !== 'retail';
   const [f, setF] = useState({ phone: contact.phone || '', password: '', company: '', ssm_no: '', contact_name: contact.name || '', email: contact.email || '', address: contact.address || '', state: contact.state || 'Selangor' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,7 +33,7 @@ export default function Account() {
         { body: mode === 'login' ? { phone: f.phone, password: f.password } : { ...f, kind } });
       setToken(r.token);
       if (mode === 'apply') setContact({ name: f.contact_name, phone: f.phone, email: f.email, address: f.address, state: f.state });
-      if (r.kind === 'trade' && r.status === 'pending') setDone(t('applied')); else router.back();
+      if (r.kind !== 'retail' && r.status === 'pending') setDone(t('applied')); else router.back();
     } catch (e) {
       const code = e instanceof ApiError ? e.code : '';
       setErr(code === 'login' ? t('loginFailed') : code === 'exists' ? t('exists') : code === 'fields' ? t('applyFields') : t('offline'));
@@ -61,11 +62,11 @@ export default function Account() {
           <Segmented<Mode> value={mode} onChange={m => { setMode(m); setErr(''); }} style={{ marginHorizontal: 16, marginTop: 16 }} options={[{ value: 'login', label: t('login') }, { value: 'apply', label: t('signUp') }]} />
           {mode === 'apply' ? <>
             <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 12 }}>
-              {(['retail', 'trade'] as Kind[]).map(k => (
+              {(['retail', 'workshop', 'shop'] as Kind[]).map(k => (
                 <Press key={k} onPress={() => setKind(k)} style={[s.kind, kind === k && s.kindOn]} accessibilityRole="radio" accessibilityState={{ checked: kind === k }}>
-                  <Icon name={k === 'retail' ? 'user' : 'store'} size={20} stroke={1.8} />
-                  <Text style={[head(16, C.ink, 0.6), { marginTop: 6 }]}>{k === 'retail' ? t('individual') : t('workshop')}</Text>
-                  <Text style={{ fontSize: 12, color: C.sub, marginTop: 3 }}>{k === 'retail' ? t('retail') : t('trade')}</Text>
+                  <Icon name={k === 'retail' ? 'user' : k === 'workshop' ? 'car' : 'store'} size={20} stroke={1.8} />
+                  <Text style={[head(15, C.ink, 0.4), { marginTop: 6 }]} numberOfLines={1}>{k === 'retail' ? t('individual') : k === 'workshop' ? t('workshop') : t('partsShop')}</Text>
+                  <Text style={{ fontSize: 11.5, color: C.sub, marginTop: 3 }} numberOfLines={2}>{k === 'retail' ? t('retail') : t('trade')}</Text>
                   {kind === k ? <View style={s.tick}><Icon name="check" size={13} color="#fff" stroke={2.8} /></View> : null}
                 </Press>
               ))}
@@ -73,19 +74,19 @@ export default function Account() {
             <Text style={{ marginHorizontal: 18, marginTop: 8, fontSize: 12.5, color: C.sub }}>{kind === 'retail' ? t('retailNote') : t('tradeNote')}</Text>
           </> : null}
           <Card style={{ marginHorizontal: 16, marginTop: 12 }}>
-            {mode === 'apply' && kind === 'trade' ? <>
+            {mode === 'apply' && business ? <>
               {field('company', t('company'))}<View style={s.line} />
               {field('ssm_no', t('ssm'))}<View style={s.line} />
             </> : null}
             {mode === 'apply' ? <>
-              {field('contact_name', kind === 'trade' ? t('contactPerson') : t('yourName'))}<View style={s.line} />
+              {field('contact_name', business ? t('contactPerson') : t('yourName'))}<View style={s.line} />
             </> : null}
             {field('phone', t('phone'), 'phone-pad')}<View style={s.line} />
             {mode === 'apply' ? <>{field('email', t('email'), 'email-address')}<View style={s.line} /></> : null}
-            {mode === 'apply' && kind === 'trade' ? <>{field('address', t('shopAddress'))}<View style={s.line} /></> : null}
+            {mode === 'apply' && business ? <>{field('address', t('shopAddress'))}<View style={s.line} /></> : null}
             {field('password', t('password'), undefined, true)}
           </Card>
-          {mode === 'apply' && kind === 'trade' && catalog ? (
+          {mode === 'apply' && business && catalog ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, marginTop: 10 }}>
               {catalog.states.map(st => (
                 <Press key={st} onPress={() => setF({ ...f, state: st })} style={[s.chip, f.state === st && s.chipOn]}><Text style={head(13.5, f.state === st ? '#fff' : C.sub, 0.6)}>{st}</Text></Press>
@@ -105,7 +106,7 @@ const s = StyleSheet.create({
   close: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   input: { fontSize: 15, color: C.ink, paddingHorizontal: 14, paddingVertical: 13 },
   line: { height: StyleSheet.hairlineWidth, backgroundColor: C.line },
-  kind: { flex: 1, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', borderRadius: 14, padding: 12, overflow: 'hidden' },
+  kind: { flex: 1, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', borderRadius: 14, padding: 10, overflow: 'hidden', minHeight: 92 },
   kindOn: { borderWidth: 2, borderColor: C.ink },
   tick: { position: 'absolute', right: 0, top: 0, width: 24, height: 22, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', borderBottomLeftRadius: 10 },
   chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, justifyContent: 'center' },

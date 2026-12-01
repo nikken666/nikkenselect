@@ -51,5 +51,16 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS fee INT NOT NULL DEFAULT 0;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS push_token TEXT NOT NULL DEFAULT '';
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'web';
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'trade';
+UPDATE customers SET kind = 'workshop' WHERE kind = 'trade';
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS points_adjust INT NOT NULL DEFAULT 0;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS shop_price INT NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS price_level TEXT NOT NULL DEFAULT 'retail';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS tier_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount INT NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS tiers (
+  id SERIAL PRIMARY KEY, name TEXT NOT NULL, mark TEXT NOT NULL DEFAULT '', min_points INT NOT NULL DEFAULT 0, discount_pct REAL NOT NULL DEFAULT 0, sort INT NOT NULL DEFAULT 0
+);
+INSERT INTO tiers (name, mark, min_points, discount_pct, sort) SELECT * FROM (VALUES ('Member', '', 0, 0::real, 0), ('Bronze', '梅', 5000, 2::real, 1), ('Silver', '竹', 20000, 4::real, 2), ('Gold', '松', 50000, 6::real, 3)) AS t(name, mark, min_points, discount_pct, sort) WHERE NOT EXISTS (SELECT 1 FROM tiers);
+INSERT INTO settings (key, value) VALUES ('tier_kinds', 'workshop,shop'), ('points_per_rm', '1'), ('points_months', '0') ON CONFLICT (key) DO NOTHING;
 INSERT INTO settings (key, value) VALUES ('online_fee_pct', '3'), ('online_fee_fixed', '200') ON CONFLICT (key) DO NOTHING;
 `;

@@ -10,6 +10,7 @@ import { JP } from '../../lib/jp';
 import { rm } from '../../lib/format';
 import { Icon } from '../../components/Icon';
 import { Card, Press, Segmented, SkewButton } from '../../components/UI';
+import { MemberCard } from '../../components/Member';
 import type { Lang } from '../../lib/i18n';
 
 export default function Me() {
@@ -51,11 +52,11 @@ export default function Me() {
 
       <Card style={{ marginHorizontal: 16, marginTop: 14, padding: 16, gap: 10 }}>
         {token && account ? <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name={account.kind === 'trade' ? 'store' : 'user'} size={20} /><Text style={head(18, C.ink, 0.6)}>{t('welcome', { name: account.kind === 'trade' ? account.company : account.name })}</Text></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name={account.kind === 'retail' ? 'user' : 'store'} size={20} /><Text style={head(18, C.ink, 0.6)}>{t('welcome', { name: account.kind === 'retail' ? account.name : account.company })}</Text></View>
           <Text style={{ fontSize: 13, color: C.sub }}>{account.phone}{account.email ? ` · ${account.email}` : ''}</Text>
           <View style={[s.pill, account.kind === 'retail' ? {} : account.status === 'approved' ? { backgroundColor: C.okBg } : { backgroundColor: '#FFF4DC' }]}>
             <Text style={head(12.5, account.kind === 'retail' ? C.ink : account.status === 'approved' ? C.ok : '#9A6400', 1)}>
-              {account.kind === 'retail' ? t('kindRetail') : `${t('kindTrade')} · ${account.status === 'approved' ? t('approved') : t('pending')}`}</Text>
+              {account.kind === 'retail' ? t('kindRetail') : account.status === 'approved' ? (account.kind === 'shop' ? t('kindShop') : t('kindWorkshop')) : `${account.kind === 'shop' ? t('partsShop') : t('workshop')} · ${t('pending')}`}</Text>
           </View>
           <Press onPress={() => setToken(null)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 4 }}>
             <Icon name="logout" size={17} color={C.sub} /><Text style={{ color: C.sub, fontSize: 13.5 }}>{t('logout')}</Text>
@@ -72,6 +73,14 @@ export default function Me() {
           </View>
         </>}
       </Card>
+
+      {catalog?.membership?.member ? (
+        <Press onPress={() => router.push('/member')} accessibilityLabel={t('membership')}><MemberCard m={catalog.membership} /></Press>
+      ) : catalog?.membership?.tiers?.length ? (
+        <Press onPress={() => router.push('/member')} style={s.contact}>
+          <Icon name="shield" size={20} /><View style={{ flex: 1 }}><Text style={s.rowT}>{t('membership')}</Text><Text style={{ fontSize: 12.5, color: C.sub }}>{t('memberOnly')}</Text></View><Icon name="chevR" size={18} color={C.faint} />
+        </Press>
+      ) : null}
 
       <View style={s.sec}><View style={s.bar} /><Text style={head(17, C.ink, 1)}>{t('myOrders')}</Text><Text style={jp(10.5)}>{JP.orders}</Text></View>
       <Card style={{ marginHorizontal: 16, marginTop: 10 }}>

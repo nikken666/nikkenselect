@@ -48,7 +48,7 @@ function CartInner() {
   const acc = c.account;
   useEffect(() => { // fill empty fields from the signed-in account
     if (!acc) return;
-    setF(x => ({ ...x, name: x.name || (acc.kind === 'trade' ? acc.company || acc.name : acc.name), phone: x.phone || acc.phone, email: x.email || acc.email, address: x.address || acc.address, state: x.state || acc.state || 'Selangor' }));
+    setF(x => ({ ...x, name: x.name || (acc.kind !== 'retail' ? acc.company || acc.name : acc.name), phone: x.phone || acc.phone, email: x.email || acc.email, address: x.address || acc.address, state: x.state || acc.state || 'Selangor' }));
   }, [acc]);
   useEffect(() => {
     const ok: Pay[] = how === 'pickup' ? ['pickup', 'whatsapp', 'online'] : ['whatsapp', 'cod', 'online'];
@@ -57,6 +57,7 @@ function CartInner() {
 
   const lines = useMemo(() => cart.map((l, i) => ({ l, i, p: c.products.find(p => p.id === l.id) })).filter(x => x.p), [cart, c.products]);
   const sub = lines.reduce((a, { l, p }) => a + p!.price * (l.side === 'LR' ? 2 : 1) * l.qty, 0);
+  const saved = lines.reduce((a, { l, p }) => a + Math.max(0, p!.retail_price - p!.price) * (l.side === 'LR' ? 2 : 1) * l.qty, 0);
   const ship = how !== 'deliver' ? 0 : c.shipping.freeOver > 0 && sub >= c.shipping.freeOver ? 0 : EAST.includes(f.state) ? c.shipping.east : c.shipping.peninsular;
   const fee = pay === 'online' ? Math.round((sub + ship) * c.onlineFee.pct / 100) + c.onlineFee.fixed : 0;
   const count = lines.reduce((a, { l }) => a + l.qty, 0);
@@ -197,6 +198,7 @@ function CartInner() {
           <View style={s.sumRow}><Text style={s.sumL}>{t('subtotal')}</Text><Text style={s.sumV}>{rm(sub)}</Text></View>
           <View style={s.sumRow}><Text style={s.sumL}>{t('deliveryFee')}</Text><Text style={s.sumV}>{ship ? rm(ship) : t('free')}</Text></View>
           {fee ? <View style={s.sumRow}><Text style={s.sumL}>{t('onlineFee')}</Text><Text style={s.sumV}>{rm(fee)}</Text></View> : null}
+          {saved ? <View style={s.sumRow}><Text style={[s.sumL, { color: C.ok }]}>{t('youSave')}{c.membership.pct && c.membership.tier ? ` · ${c.membership.tier.name} −${c.membership.pct}%` : ''}</Text><Text style={[s.sumV, { color: C.ok, fontWeight: '600' }]}>{rm(saved)}</Text></View> : null}
         </View>
         {err ? <Text style={s.err}>{err}</Text> : null}
       </ScrollView>

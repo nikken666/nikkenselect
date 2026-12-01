@@ -11,7 +11,7 @@ const en = {
   pay: 'Payment', online: 'Pay online', onlineS: 'Card · FPX online banking · GrabPay · processing fee added', wa: 'Bank transfer', waS: 'No fee · we confirm on WhatsApp and send bank details',
   atPick: 'Pay at pickup', atPickS: 'No fee · cash or DuitNow QR at the counter', fee: 'Online payment fee', noFee: 'No fee', cod: 'Cash on delivery', codS: 'Pay the courier',
   place: 'Place order', placing: 'Placing order…', need: 'Fill in your name and phone number.', needAddr: 'Fill in your delivery address and state.', failed: 'The order could not be placed. Please try again or contact us on WhatsApp.',
-  acct: 'Account', tradeTitle: 'Workshop / dealer account', tradeSub: 'See trade prices and order in bulk. NIKKEN approves each account.', tradeLogin: 'Log in or apply', signedAs: 'Signed in as', pending: 'Waiting for approval', logout: 'Log out',
+  acct: 'Account', tradeTitle: 'Workshop / parts shop account', tradeSub: 'See your business prices and order in bulk. NIKKEN approves each account.', tradeLogin: 'Log in or apply', signedAs: 'Signed in as', pending: 'Waiting for approval', logout: 'Log out',
   orders: 'My orders on this phone', noOrders: 'No orders yet.', lang: 'Language', operated: 'Nikken Select is operated by NIKKEN Marketing Sdn Bhd, official distributor of NIKKEN in Malaysia.',
   contactWa: 'WhatsApp us',
 };
@@ -28,7 +28,7 @@ const zh: Dict = {
   pay: '付款方式', online: '网上付款', onlineS: '信用卡 · FPX 网银 · GrabPay · 需另付手续费', wa: '银行转账', waS: '无手续费 · 我们在 WhatsApp 确认并发送银行资料',
   atPick: '取货时付款', atPickS: '无手续费 · 柜台现金或 DuitNow QR', fee: '网上付款手续费', noFee: '无手续费', cod: '货到付款', codS: '付给送货员',
   place: '确认下单', placing: '正在下单…', need: '请填写姓名和电话。', needAddr: '请填写送货地址和州属。', failed: '下单失败，请再试一次或用 WhatsApp 联系我们。',
-  acct: '账户', tradeTitle: '车行 / 经销商账户', tradeSub: '查看批发价并批量下单。每个账户由 NIKKEN 审核。', tradeLogin: '登录或申请', signedAs: '已登录', pending: '等待审核', logout: '退出',
+  acct: '账户', tradeTitle: '车行 / 门市店账户', tradeSub: '查看批发价并批量下单。每个账户由 NIKKEN 审核。', tradeLogin: '登录或申请', signedAs: '已登录', pending: '等待审核', logout: '退出',
   orders: '本机的订单', noOrders: '还没有订单。', lang: '语言', operated: '日研优选由 NIKKEN Marketing Sdn Bhd 经营，NIKKEN 马来西亚官方代理。',
   contactWa: 'WhatsApp 联系我们',
 };
@@ -44,7 +44,7 @@ const ms: Dict = {
   pay: 'Bayaran', online: 'Bayar dalam talian', onlineS: 'Kad · FPX · GrabPay · caj pemprosesan dikenakan', wa: 'Pindahan bank', waS: 'Tiada caj · kami sahkan di WhatsApp dan hantar butiran bank',
   atPick: 'Bayar semasa ambil', atPickS: 'Tiada caj · tunai atau DuitNow QR di kaunter', fee: 'Caj bayaran dalam talian', noFee: 'Tiada caj', cod: 'Bayar semasa terima', codS: 'Bayar kepada kurier',
   place: 'Buat pesanan', placing: 'Sedang membuat pesanan…', need: 'Isi nama dan nombor telefon.', needAddr: 'Isi alamat penghantaran dan negeri.', failed: 'Pesanan tidak berjaya. Cuba lagi atau hubungi kami di WhatsApp.',
-  acct: 'Akaun', tradeTitle: 'Akaun bengkel / pengedar', tradeSub: 'Lihat harga borong dan buat pesanan pukal. NIKKEN meluluskan setiap akaun.', tradeLogin: 'Log masuk atau mohon', signedAs: 'Log masuk sebagai', pending: 'Menunggu kelulusan', logout: 'Log keluar',
+  acct: 'Akaun', tradeTitle: 'Akaun bengkel / kedai alat ganti', tradeSub: 'Lihat harga borong dan buat pesanan pukal. NIKKEN meluluskan setiap akaun.', tradeLogin: 'Log masuk atau mohon', signedAs: 'Log masuk sebagai', pending: 'Menunggu kelulusan', logout: 'Log keluar',
   orders: 'Pesanan di telefon ini', noOrders: 'Belum ada pesanan.', lang: 'Bahasa', operated: 'Nikken Select dikendalikan oleh NIKKEN Marketing Sdn Bhd, pengedar rasmi NIKKEN di Malaysia.',
   contactWa: 'WhatsApp kami',
 };

@@ -25,6 +25,7 @@ function Root() {
         <Stack.Screen name="order/[no]" options={{ gestureEnabled: true }} />
         <Stack.Screen name="search" options={{ animation: 'fade' }} />
         <Stack.Screen name="account" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="member" />
       </Stack>
     </>
   );
