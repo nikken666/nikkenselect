@@ -23,7 +23,7 @@ Open http://localhost:3100 (admin: http://localhost:3100/admin, password `admin`
 ## Deploy on Vercel
 
 1. Import this repository as a new Vercel project.
-2. Storage → add a **Neon Postgres** database (sets `DATABASE_URL`) and a **Blob** store (sets `BLOB_READ_WRITE_TOKEN`). Blob is required: product photos, the DuitNow QR and customers' payment receipts are stored there (each file gets an unguessable link).
+2. Storage → add a **Neon Postgres** database in **Singapore (AWS ap-southeast-1)** (sets `DATABASE_URL`; the server runs in Singapore too, see `vercel.json`) and a **Blob** store (sets `BLOB_READ_WRITE_TOKEN`). Blob is required: product photos, the DuitNow QR and customers' payment receipts are stored there (each file gets an unguessable link).
 3. Environment variables:
 
 | Variable | Needed | What it is |
