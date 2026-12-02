@@ -2,6 +2,7 @@
 // paultan.org, wapcar.my and the distributors). V below is the first rough list, kept only to replace it.
 import type { DB } from './db';
 import CARS_JSON from './cars-my.json';
+import { createHash } from 'crypto';
 
 const V: Record<string, [string, string][]> = {
   Perodua: [
@@ -111,4 +112,32 @@ export async function ensureGearboxes(db: DB) {
     JOIN vehicles o ON o.id = f.vehicle_id JOIN vehicles n ON ${same} WHERE o.trans = '' AND o.engine <> '' ON CONFLICT DO NOTHING`);
   await db.query(`DELETE FROM vehicles o WHERE o.trans = '' AND o.engine <> '' AND EXISTS (SELECT 1 FROM vehicles n WHERE ${same})`);
   await db.query("INSERT INTO settings (key, value) VALUES ('cars_my_v3', '1') ON CONFLICT (key) DO NOTHING");
+}
+
+/** Keeps the car list in step with cars-my.json whenever that file changes (rows from the file have sort = 100;
+ *  cars staff add themselves are never touched). New rows are added; rows no longer in the file are removed after
+ *  their ticked parts move to the matching row (same engine and gearbox, same generation or years). */
+export async function syncCarList(db: DB) {
+  if (!CARS.some(c => c.engines.some(e => e.trans?.length))) return;
+  const hash = createHash('md5').update(JSON.stringify(CARS_JSON)).digest('hex');
+  const [cur] = await db.query<{ value: string }>("SELECT value FROM settings WHERE key='cars_my_hash'");
+  if (cur?.value === hash) return;
+  const rows = CARS.flatMap(c => c.engines.flatMap(e => {
+    const same = c.engines.filter(x => engineLabel(x) === engineLabel(e)).length > 1;
+    const eng = engineLabel(e) + (same && e.code ? ` ${e.code}` : '');
+    const labels = [...new Set((e.trans?.length ? e.trans : [null]).map(t => (t ? transLabel(t) : '')))];
+    return labels.map(tr => [c.make, c.model, `${c.from}–${c.to ?? ''}`, c.gen || '', eng, e.cc || 0, tr] as const);
+  }));
+  const cols = [0, 1, 2, 3, 4, 5, 6].map(i => rows.map(r => r[i]));
+  const D = `unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::int[], $7::text[]) AS d(make, model, years, gen, engine, cc, trans)`;
+  await db.query(`INSERT INTO vehicles (make, model, years, gen, engine, cc, trans, sort) SELECT d.*, 100 FROM ${D}
+    ON CONFLICT (make, model, years, gen, engine, trans) DO UPDATE SET cc = EXCLUDED.cc, sort = 100`, cols);
+  const stale = `SELECT v.id FROM vehicles v WHERE v.sort = 100 AND NOT EXISTS (SELECT 1 FROM ${D}
+    WHERE d.make = v.make AND d.model = v.model AND d.years = v.years AND d.gen = v.gen AND d.engine = v.engine AND d.trans = v.trans)`;
+  await db.query(`INSERT INTO fitments (product_id, vehicle_id)
+    SELECT f.product_id, n.id FROM fitments f JOIN vehicles o ON o.id = f.vehicle_id
+    JOIN vehicles n ON n.sort = 100 AND n.id <> o.id AND n.make = o.make AND n.model = o.model AND n.engine = o.engine AND n.trans = o.trans AND (n.gen = o.gen OR n.years = o.years)
+    WHERE o.id IN (${stale}) AND n.id NOT IN (${stale}) ON CONFLICT DO NOTHING`, cols);
+  await db.query(`DELETE FROM vehicles WHERE id IN (${stale})`, cols);
+  await db.query("INSERT INTO settings (key, value) VALUES ('cars_my_hash', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [hash]);
 }
