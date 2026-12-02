@@ -1,8 +1,9 @@
 import { q } from '@/lib/db';
 import { addVehicle, deleteVehicle } from '../../actions';
+import { VEHICLE_ORDER_SQL } from '@/lib/vehicles-my';
 
 export default async function Vehicles() {
-  const rows = await q<any>('SELECT v.*, (SELECT count(*)::int FROM fitments f WHERE f.vehicle_id=v.id) AS parts FROM vehicles v ORDER BY make, sort, model');
+  const rows = await q<any>(`SELECT v.*, (SELECT count(*)::int FROM fitments f WHERE f.vehicle_id=v.id) AS parts FROM vehicles v ORDER BY ${VEHICLE_ORDER_SQL}`);
   return (<>
     <h1>Car models 车型</h1>
     <form action={addVehicle} className="panelbox"><b>Add a car model</b><div className="form2">

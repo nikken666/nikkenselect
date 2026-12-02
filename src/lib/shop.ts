@@ -4,6 +4,7 @@ import { randomBytes } from 'crypto';
 import { q, one } from './db';
 import { stripeEnabled } from './stripe';
 import { applyPct, basePrice, Pricing, RETAIL } from './pricing';
+import { VEHICLE_ORDER_SQL } from '@/lib/vehicles-my';
 
 export const STATES = ['Johor', 'Kedah', 'Kelantan', 'Kuala Lumpur', 'Labuan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Penang', 'Perak', 'Perlis', 'Putrajaya', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu'];
 export const EAST = ['Sabah', 'Sarawak', 'Labuan'];
@@ -38,7 +39,7 @@ export async function catalogue(pr: Pricing = RETAIL): Promise<Product[]> {
 export async function shopData(pr: Pricing = RETAIL) {
   const [products, vehicles, brands, categories, pickups, settings] = await Promise.all([
     catalogue(pr),
-    q<{ id: number; make: string; model: string; years: string }>('SELECT id, make, model, years FROM vehicles ORDER BY make, sort, model'),
+    q<{ id: number; make: string; model: string; years: string }>(`SELECT id, make, model, years FROM vehicles ORDER BY ${VEHICLE_ORDER_SQL}`),
     q<{ name: string }>('SELECT name FROM brands WHERE active ORDER BY sort, name'),
     q<{ key: string; name_en: string; name_zh: string; name_ms: string }>('SELECT key, name_en, name_zh, name_ms FROM categories ORDER BY sort'),
     q<{ id: number; name: string; address: string; hours: string; lat: number | null; lng: number | null }>('SELECT id, name, address, hours, lat, lng FROM pickup_points WHERE active ORDER BY sort, id'),

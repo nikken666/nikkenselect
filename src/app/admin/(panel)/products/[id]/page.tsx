@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { q, one } from '@/lib/db';
 import { saveProduct, deleteProduct } from '../../../actions';
+import { VEHICLE_ORDER_SQL } from '@/lib/vehicles-my';
 
 export default async function EditProduct({ params }: { params: { id: string } }) {
   const isNew = params.id === 'new';
@@ -9,7 +10,7 @@ export default async function EditProduct({ params }: { params: { id: string } }
   if (!p) notFound();
   const [cats, brands, vehicles, fits] = await Promise.all([
     q<any>('SELECT key, name_en FROM categories ORDER BY sort'), q<any>('SELECT name FROM brands ORDER BY name'),
-    q<any>('SELECT id, make, model, years FROM vehicles ORDER BY make, sort, model'),
+    q<any>(`SELECT id, make, model, years FROM vehicles ORDER BY ${VEHICLE_ORDER_SQL}`),
     isNew ? Promise.resolve([]) : q<any>('SELECT vehicle_id FROM fitments WHERE product_id=$1', [+params.id]),
   ]);
   const has = new Set(fits.map((f: any) => f.vehicle_id));

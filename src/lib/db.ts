@@ -3,6 +3,7 @@
 import 'server-only';
 import { SCHEMA_SQL } from './schema';
 import { seedIfEmpty } from './seed';
+import { ensureMalaysianCars } from './vehicles-my';
 
 type Row = Record<string, any>;
 export interface DB { query<T = Row>(sql: string, params?: unknown[]): Promise<T[]>; }
@@ -25,6 +26,7 @@ async function open(): Promise<DB> {
   }
   for (const stmt of SCHEMA_SQL.split(/;\s*\n/).map(s => s.trim()).filter(Boolean)) await db.query(stmt);
   await seedIfEmpty(db);
+  await ensureMalaysianCars(db);
   return db;
 }
 
