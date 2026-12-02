@@ -82,7 +82,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setContact: c => { setContactS(c); save('contact', c); },
       name: p => (lang === 'zh' ? p.name_zh : lang === 'ms' ? p.name_ms : p.name_en) || p.name_en,
       fitsCar: p => !carId || p.vehicles.includes(carId),
-      carLabel: car ? `${car.make} ${car.model}${car.engine ? ` ${car.engine}` : ''}` : '',
+      carLabel: car ? `${car.make} ${car.model}${car.engine ? ` ${car.engine}` : ''}${car.trans ? ` ${car.trans}` : ''}` : '',
     };
   }, [ready, lang, catalog, loadError, reload, carId, cart, orders, token, contact, partsFilter, pushToken]);
 

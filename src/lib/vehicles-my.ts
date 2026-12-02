@@ -49,13 +49,15 @@ const V: Record<string, [string, string][]> = {
 
 /** Makes in the order customers look for them (most common in Malaysia first). */
 export const MAKE_ORDER = Object.keys(V);
-export const VEHICLE_ORDER_SQL = `array_position(ARRAY[${MAKE_ORDER.map(m => `'${m}'`).join(',')}]::text[], make) NULLS LAST, make, model, years, cc, engine`;
+export const VEHICLE_ORDER_SQL = `array_position(ARRAY[${MAKE_ORDER.map(m => `'${m}'`).join(',')}]::text[], make) NULLS LAST, make, model, years, cc, engine, trans`;
 
-type Car = { make: string; model: string; gen: string; verified?: boolean; from: number; to: number | null; engines: { l: string; cc: number; code?: string; fuel: string; turbo: boolean }[] };
+type Car = { make: string; model: string; gen: string; verified?: boolean; from: number; to: number | null; engines: { l: string; cc: number; code?: string; fuel: string; turbo: boolean; trans?: { type: string; speeds: number | null; drive: string | null }[] }[] };
 const CARS = CARS_JSON as Car[];
 
 const engineLabel = (e: Car['engines'][number]) =>
   e.fuel === 'electric' ? e.l : `${e.l}${e.turbo ? ' Turbo' : ''}${e.fuel === 'diesel' ? ' Diesel' : e.fuel === 'hybrid' ? ' Hybrid' : ''}`;
+const transLabel = (t: { type: string; speeds: number | null; drive: string | null }) =>
+  [t.type === 'EV' ? '' : t.type + (t.speeds && !['CVT', 'e-CVT'].includes(t.type) ? ` ${t.speeds}-speed` : ''), t.drive || ''].filter(Boolean).join(' ');
 const span = (y: string) => { const [a, b] = y.split('–'); return [+a || 0, b ? +b : 9999]; };
 
 /** The checked car list (Malaysian years, one row per engine). Replaces the first, rough list once; parts that were
@@ -85,4 +87,26 @@ export async function ensureMalaysianCars(db: DB) {
     await db.query('DELETE FROM vehicles WHERE id=$1', [o.id]);
   }
   await db.query("INSERT INTO settings (key, value) VALUES ('cars_my_v2', '1') ON CONFLICT (key) DO NOTHING");
+}
+
+/** Adds the gearbox (and 2WD / 4WD) to each engine once the checked list has it: one row per engine and gearbox.
+ *  Parts ticked for an engine move to every gearbox of that engine. Three statements, so a cold start stays quick. */
+export async function ensureGearboxes(db: DB) {
+  if (!CARS.some(c => c.engines.some(e => e.trans?.length))) return;
+  const [done] = await db.query("SELECT 1 FROM settings WHERE key='cars_my_v3'");
+  if (done) return;
+  const rows = CARS.flatMap(c => c.engines.flatMap(e => {
+    const same = c.engines.filter(x => engineLabel(x) === engineLabel(e)).length > 1;
+    const eng = engineLabel(e) + (same && e.code ? ` ${e.code}` : '');
+    const labels = [...new Set((e.trans?.length ? e.trans : [null]).map(t => (t ? transLabel(t) : '')))];
+    return labels.map(tr => [c.make, c.model, `${c.from}–${c.to ?? ''}`, c.gen || '', eng, e.cc || 0, tr] as const);
+  }));
+  await db.query(`INSERT INTO vehicles (make, model, years, gen, engine, cc, trans, sort)
+    SELECT *, 100 FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::int[], $7::text[]) ON CONFLICT DO NOTHING`,
+    [0, 1, 2, 3, 4, 5, 6].map(i => rows.map(r => r[i])));
+  const same = `n.make = o.make AND n.model = o.model AND n.years = o.years AND n.gen = o.gen AND n.engine = o.engine AND n.trans <> ''`;
+  await db.query(`INSERT INTO fitments (product_id, vehicle_id) SELECT f.product_id, n.id FROM fitments f
+    JOIN vehicles o ON o.id = f.vehicle_id JOIN vehicles n ON ${same} WHERE o.trans = '' AND o.engine <> '' ON CONFLICT DO NOTHING`);
+  await db.query(`DELETE FROM vehicles o WHERE o.trans = '' AND o.engine <> '' AND EXISTS (SELECT 1 FROM vehicles n WHERE ${same})`);
+  await db.query("INSERT INTO settings (key, value) VALUES ('cars_my_v3', '1') ON CONFLICT (key) DO NOTHING");
 }

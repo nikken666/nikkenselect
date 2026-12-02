@@ -11,9 +11,9 @@ export type Product = {
   features_en: string; features_zh: string; features_ms: string; image_url: string; price: number; base_price: number; retail_price: number;
   sided: boolean; stock: number; warranty: string; vehicles: number[];
 };
-export type Vehicle = { id: number; make: string; model: string; years: string; gen?: string; engine?: string; cc?: number };
-/** "Myvi 1.5" and "M600 · 2017– · 1496cc" */
-export const carName = (v: Vehicle) => `${v.model}${v.engine ? ` ${v.engine}` : ''}`;
+export type Vehicle = { id: number; make: string; model: string; years: string; gen?: string; engine?: string; cc?: number; trans?: string };
+/** "Myvi 1.5 AT 4-speed" and "M600 · 2017– · 1496cc" */
+export const carName = (v: Vehicle) => `${v.model}${v.engine ? ` ${v.engine}` : ''}${v.trans ? ` ${v.trans}` : ''}`;
 export const carSpec = (v: Vehicle) => [v.gen, v.years, v.cc ? `${v.cc}cc` : ''].filter(Boolean).join(' · ');
 export type Category = { key: string; name_en: string; name_zh: string; name_ms: string };
 export type MapLinks = { waze: string; google: string };

@@ -5,7 +5,7 @@ import { DICT, type Lang, type Key } from '@/lib/i18n';
 
 type P = { id: number; sku: string; brand: string; category: string; line: string; name_en: string; name_zh: string; name_ms: string; features_en: string; features_zh: string; features_ms: string; image_url: string; price: number; retail_price: number; sided: boolean; stock: number; warranty: string; vehicles: number[] };
 type Data = {
-  products: P[]; vehicles: { id: number; make: string; model: string; years: string; gen?: string; engine?: string; cc?: number }[]; brands: string[];
+  products: P[]; vehicles: { id: number; make: string; model: string; years: string; gen?: string; engine?: string; cc?: number; trans?: string }[]; brands: string[];
   categories: { key: string; name_en: string; name_zh: string; name_ms: string }[]; pickups: { id: number; name: string; address: string; hours: string; lat?: number | null; lng?: number | null }[];
   shipping: { peninsular: number; east: number; freeOver: number }; whatsapp: string; notice: string; onlinePayment: boolean; onlineFee: { pct: number; fixed: number };
 };
@@ -19,7 +19,7 @@ const ls = {
   set(k: string, v: unknown) { try { localStorage.setItem('ns_' + k, JSON.stringify(v)); } catch { } },
 };
 const vSpec = (v: { years: string; gen?: string; cc?: number }) => [v.gen, v.years, v.cc ? `${v.cc}cc` : ''].filter(Boolean).join(' · ');
-const vLabel = (v: { make: string; model: string; years: string; gen?: string; engine?: string; cc?: number }) => `${v.make} ${v.model}${v.engine ? ` ${v.engine}` : ''}${vSpec(v) ? ` (${vSpec(v)})` : ''}`;
+const vLabel = (v: { make: string; model: string; years: string; gen?: string; engine?: string; cc?: number; trans?: string }) => `${v.make} ${v.model}${v.engine ? ` ${v.engine}` : ''}${v.trans ? ` ${v.trans}` : ''}${vSpec(v) ? ` (${vSpec(v)})` : ''}`;
 
 export default function Shop({ data, states, account, trade }: { data: Data; states: string[]; account: Acct; trade: boolean }) {
   const [lang, setLang] = useState<Lang>('en');
@@ -62,7 +62,7 @@ export default function Shop({ data, states, account, trade }: { data: Data; sta
             </select></div>
           <div><label className="lab" htmlFor="md">{t('model')}</label>
             <select id="md" value={car ?? ''} disabled={!make} onChange={e => setCar(e.target.value ? +e.target.value : null)}>
-              <option value="">{t('choose')}</option>{data.vehicles.filter(v => v.make === make).map(v => <option key={v.id} value={v.id}>{v.model}{v.engine ? ` ${v.engine}` : ''}{vSpec(v) ? ` (${vSpec(v)})` : ''}</option>)}
+              <option value="">{t('choose')}</option>{data.vehicles.filter(v => v.make === make).map(v => <option key={v.id} value={v.id}>{v.model}{v.engine ? ` ${v.engine}` : ''}{v.trans ? ` ${v.trans}` : ''}{vSpec(v) ? ` (${vSpec(v)})` : ''}</option>)}
             </select></div>
         </div>
         {carObj && <div className="fitbar"><span className="muted">{t('fitsFor')}</span><b>{vLabel(carObj)}</b><button className="chipx" onClick={() => { setCar(null); setMake(''); }}>{t('clear')} ×</button></div>}

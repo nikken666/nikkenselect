@@ -13,9 +13,10 @@ export default async function Vehicles() {
       <div><label className="lab" htmlFor="gen">Generation / chassis code</label><input type="text" id="gen" name="gen" placeholder="M600" /></div>
       <div><label className="lab" htmlFor="engine">Engine</label><input type="text" id="engine" name="engine" placeholder="1.5" /></div>
       <div><label className="lab" htmlFor="cc">cc</label><input type="text" inputMode="numeric" id="cc" name="cc" placeholder="1496" /></div>
+      <div><label className="lab" htmlFor="trans">Transmission</label><input type="text" id="trans" name="trans" placeholder="AT 4-speed / MT 5-speed / CVT" /></div>
     </div><button className="btn sm" style={{ alignSelf: 'flex-start' }}>Add</button><span className="note">Then tick which parts fit it on each product page.</span></form>
-    <div className="tbl"><table><thead><tr><th>Make</th><th>Model</th><th>Engine</th><th>Code</th><th>Years</th><th className="num">Parts that fit</th><th></th></tr></thead><tbody>
-      {rows.map(v => <tr key={v.id}><td>{v.make}</td><td>{v.model}</td><td>{v.engine}{v.cc ? <span className="muted"> · {v.cc}cc</span> : null}</td><td>{v.gen}</td><td>{v.years}</td><td className="num">{v.parts}</td>
+    <div className="tbl"><table><thead><tr><th>Make</th><th>Model</th><th>Engine</th><th>Gearbox</th><th>Code</th><th>Years</th><th className="num">Parts that fit</th><th></th></tr></thead><tbody>
+      {rows.map(v => <tr key={v.id}><td>{v.make}</td><td>{v.model}</td><td>{v.engine}{v.cc ? <span className="muted"> · {v.cc}cc</span> : null}</td><td>{v.trans}</td><td>{v.gen}</td><td>{v.years}</td><td className="num">{v.parts}</td>
         <td><form action={deleteVehicle}><input type="hidden" name="id" value={v.id} /><button className="chipx">Delete</button></form></td></tr>)}
     </tbody></table></div>
   </>);
