@@ -72,7 +72,7 @@ export async function deleteProduct(fd: FormData) {
 
 export async function addVehicle(fd: FormData) {
   await guard();
-  if (s(fd, 'make') && s(fd, 'model')) await q('INSERT INTO vehicles (make, model, years) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [s(fd, 'make'), s(fd, 'model'), s(fd, 'years')]);
+  if (s(fd, 'make') && s(fd, 'model')) await q('INSERT INTO vehicles (make, model, years, gen, engine, cc) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING', [s(fd, 'make'), s(fd, 'model'), s(fd, 'years'), s(fd, 'gen'), s(fd, 'engine'), parseInt(s(fd, 'cc')) || 0]);
   redirect('/admin/vehicles');
 }
 export async function deleteVehicle(fd: FormData) { await guard(); await q('DELETE FROM vehicles WHERE id=$1', [+s(fd, 'id')]); redirect('/admin/vehicles'); }
@@ -106,7 +106,8 @@ export async function savePickup(fd: FormData) {
 }
 
 /** CSV columns: sku,brand,category,line,name_en,name_zh,name_ms,retail,workshop,shop,sided,stock,warranty,fits ('trade' is read as workshop)
- *  fits = vehicles separated by ";" written as "Make Model (Years)" or "Make Model". */
+ *  fits = vehicles separated by ";" written as "Make Model (Years)", "Make Model Engine (Years)" (e.g. "Perodua Myvi 1.5 (2017–)") or "Make Model".
+ *  Without an engine, every engine of that model (and those years) is linked. */
 export async function importCsv(fd: FormData) {
   await guard();
   const f = fd.get('file') as File | null;
@@ -130,8 +131,10 @@ export async function importCsv(fd: FormData) {
     for (const v of col(r, 'fits').split(';').map(x => x.trim()).filter(Boolean)) {
       const m = v.match(/^(\S+)\s+(.+?)(?:\s*\(([^)]*)\))?$/);
       if (!m) continue;
-      const [vh] = await q<{ id: number }>(`INSERT INTO vehicles (make, model, years) VALUES ($1,$2,$3) ON CONFLICT (make, model, years) DO UPDATE SET make=EXCLUDED.make RETURNING id`, [m[1], m[2], m[3] || '']);
-      await q('INSERT INTO fitments (product_id, vehicle_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [p.id, vh.id]);
+      const [make, name, years = ''] = [m[1], m[2].trim(), (m[3] || '').trim()];
+      let ids = (await q<{ id: number }>(`SELECT id FROM vehicles WHERE lower(make)=lower($1) AND (lower(model)=lower($2) OR lower(model || ' ' || engine)=lower($2)) AND ($3 = '' OR years=$3)`, [make, name, years])).map(x => x.id);
+      if (!ids.length) ids = (await q<{ id: number }>(`INSERT INTO vehicles (make, model, years) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id`, [make, name, years])).map(x => x.id);
+      for (const id of ids) await q('INSERT INTO fitments (product_id, vehicle_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [p.id, id]);
     }
     n++;
   }

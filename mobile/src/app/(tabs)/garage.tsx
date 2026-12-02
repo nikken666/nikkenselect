@@ -9,6 +9,7 @@ import { Icon } from '../../components/Icon';
 import { CarArt, Hanko } from '../../components/Brand';
 import { Card, Chip, Press, SkewButton, tap } from '../../components/UI';
 import { NeedsCatalog } from '../../components/Screen';
+import { carName, carSpec } from '../../lib/api';
 
 export default function Garage() {
   return <NeedsCatalog><GarageInner /></NeedsCatalog>;
@@ -30,8 +31,8 @@ function GarageInner() {
       <Card style={{ marginHorizontal: 16, marginTop: 12, padding: 18, overflow: 'hidden' }}>
         {car ? <>
           <Text style={head(12, C.sub, 1.4)}>{car.make}</Text>
-          <Text style={[head(34), { marginTop: 4 }]}>{car.model}</Text>
-          <Text style={{ fontSize: 13, color: C.sub, marginTop: 2 }}>{car.years}</Text>
+          <Text style={[head(34), { marginTop: 4 }]}>{carName(car)}</Text>
+          <Text style={{ fontSize: 13, color: C.sub, marginTop: 2 }}>{carSpec(car)}</Text>
           <View style={{ alignItems: 'center', marginTop: 14 }}><CarArt width={250} /></View>
           <View style={{ position: 'absolute', right: 18, top: 16 }}><Hanko size={58} /></View>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16 }}>
@@ -57,8 +58,8 @@ function GarageInner() {
             <Press key={v.id} onPress={() => { tap(); setCarId(on ? null : v.id); }} style={[s.row, i > 0 && s.rowLine]} accessibilityRole="radio" accessibilityState={{ checked: on }}>
               <View style={[s.radio, on && s.radioOn]} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 15, fontWeight: '600', color: C.ink }}>{v.model}</Text>
-                <Text style={{ fontSize: 12.5, color: C.sub, marginTop: 2 }}>{v.years}</Text>
+                <Text style={{ fontSize: 15, fontWeight: '600', color: C.ink }}>{carName(v)}</Text>
+                <Text style={{ fontSize: 12.5, color: C.sub, marginTop: 2 }}>{carSpec(v)}</Text>
               </View>
               <Text style={head(13, C.sub, 0.8)}>{t('partsFit', { n })}</Text>
             </Press>

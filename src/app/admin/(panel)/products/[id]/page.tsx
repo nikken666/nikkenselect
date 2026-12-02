@@ -10,7 +10,7 @@ export default async function EditProduct({ params }: { params: { id: string } }
   if (!p) notFound();
   const [cats, brands, vehicles, fits] = await Promise.all([
     q<any>('SELECT key, name_en FROM categories ORDER BY sort'), q<any>('SELECT name FROM brands ORDER BY name'),
-    q<any>(`SELECT id, make, model, years FROM vehicles ORDER BY ${VEHICLE_ORDER_SQL}`),
+    q<any>(`SELECT id, make, model, years, gen, engine, cc FROM vehicles ORDER BY ${VEHICLE_ORDER_SQL}`),
     isNew ? Promise.resolve([]) : q<any>('SELECT vehicle_id FROM fitments WHERE product_id=$1', [+params.id]),
   ]);
   const has = new Set(fits.map((f: any) => f.vehicle_id));
@@ -45,7 +45,7 @@ export default async function EditProduct({ params }: { params: { id: string } }
         <input type="hidden" name="image_url" value={p.image_url} />
         <input type="file" name="image" accept="image/png,image/jpeg,image/webp" /><span className="note">PNG with a transparent background looks best. Max 4 MB.</span></div>
       <div className="panelbox"><b>Fits these car models</b>{vehicles.length ? <div className="checks">{vehicles.map((v: any) =>
-        <label key={v.id}><input type="checkbox" name="vehicles" value={v.id} defaultChecked={has.has(v.id)} />{v.make} {v.model}{v.years && ` (${v.years})`}</label>)}</div>
+        <label key={v.id}><input type="checkbox" name="vehicles" value={v.id} defaultChecked={has.has(v.id)} />{v.make} {v.model}{v.engine && ` ${v.engine}`} <span className="muted">{[v.gen, v.years, v.cc ? `${v.cc}cc` : ''].filter(Boolean).join(' · ')}</span></label>)}</div>
         : <span className="muted">No car models yet. Add them under Car models.</span>}</div>
       <div className="row-actions"><button className="btn sm">Save product</button></div>
     </form>

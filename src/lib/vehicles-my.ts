@@ -1,6 +1,7 @@
-// Common cars on Malaysian roads, by generation (parts usually change between generations).
-// Added once to the car list (models already in the list are skipped); fitment is set per product in the admin.
+// Common cars on Malaysian roads: by generation and engine, with Malaysian launch years (cars-my.json, checked against
+// paultan.org, wapcar.my and the distributors). V below is the first rough list, kept only to replace it.
 import type { DB } from './db';
+import CARS_JSON from './cars-my.json';
 
 const V: Record<string, [string, string][]> = {
   Perodua: [
@@ -48,15 +49,36 @@ const V: Record<string, [string, string][]> = {
 
 /** Makes in the order customers look for them (most common in Malaysia first). */
 export const MAKE_ORDER = Object.keys(V);
-export const VEHICLE_ORDER_SQL = `array_position(ARRAY[${MAKE_ORDER.map(m => `'${m}'`).join(',')}]::text[], make) NULLS LAST, make, model, years`;
+export const VEHICLE_ORDER_SQL = `array_position(ARRAY[${MAKE_ORDER.map(m => `'${m}'`).join(',')}]::text[], make) NULLS LAST, make, model, years, cc, engine`;
 
+type Car = { make: string; model: string; gen: string; from: number; to: number | null; engines: { l: string; cc: number; code?: string; fuel: string; turbo: boolean }[] };
+const CARS = CARS_JSON as Car[];
+
+const engineLabel = (e: Car['engines'][number]) =>
+  e.fuel === 'electric' ? e.l : `${e.l}${e.turbo ? ' Turbo' : ''}${e.fuel === 'diesel' ? ' Diesel' : e.fuel === 'hybrid' ? ' Hybrid' : ''}`;
+const span = (y: string) => { const [a, b] = y.split('–'); return [+a || 0, b ? +b : 9999]; };
+
+/** The checked car list (Malaysian years, one row per engine). Replaces the first, rough list once; parts that were
+ *  ticked for a rough entry move to every engine of the matching generation. Cars added by staff are left alone. */
 export async function ensureMalaysianCars(db: DB) {
-  const [done] = await db.query("SELECT 1 FROM settings WHERE key='cars_my_v1'");
+  if (!CARS.length) return; // the checked list is not in yet
+  const [done] = await db.query("SELECT 1 FROM settings WHERE key='cars_my_v2'");
   if (done) return;
-  const rows = Object.entries(V).flatMap(([make, list]) => list.map(([model, years]) => [make, model, years]));
-  await db.query(`INSERT INTO vehicles (make, model, years, sort)
-    SELECT m, mo, y, 100 FROM unnest($1::text[], $2::text[], $3::text[]) AS t(m, mo, y)
-    WHERE NOT EXISTS (SELECT 1 FROM vehicles v WHERE v.make = t.m AND v.model = t.mo AND v.years = t.y)`,
-    [rows.map(r => r[0]), rows.map(r => r[1]), rows.map(r => r[2])]);
-  await db.query("INSERT INTO settings (key, value) VALUES ('cars_my_v1', '1') ON CONFLICT (key) DO NOTHING");
+  const rows = CARS.flatMap(c => c.engines.map(e => [c.make, c.model, `${c.from}–${c.to ?? ''}`, c.gen || '', engineLabel(e), e.cc || 0] as const));
+  await db.query(`INSERT INTO vehicles (make, model, years, gen, engine, cc, sort)
+    SELECT * , 100 FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::int[]) ON CONFLICT DO NOTHING`,
+    [0, 1, 2, 3, 4, 5].map(i => rows.map(r => r[i])));
+  // the rough first list (and the sample cars): move their parts to the checked rows, then remove them
+  const rough = Object.entries(V).flatMap(([make, list]) => list.map(([model, years]) => ({ make, model, years })));
+  const old = await db.query<{ id: number; make: string; model: string; years: string }>(
+    `SELECT id, make, model, years FROM vehicles WHERE gen = '' AND engine = ''`);
+  const fresh = await db.query<{ id: number; make: string; model: string; years: string }>(`SELECT id, make, model, years FROM vehicles WHERE engine <> ''`);
+  for (const o of old) {
+    if (!rough.some(r => r.make === o.make && r.model === o.model && r.years === o.years)) continue;
+    const [a, b] = span(o.years);
+    const to = fresh.filter(f => f.make === o.make && f.model === o.model && (() => { const [c, d] = span(f.years); return c <= b && a <= d && Math.abs(c - a) <= 1; })());
+    for (const t of to) await db.query('INSERT INTO fitments (product_id, vehicle_id) SELECT product_id, $2 FROM fitments WHERE vehicle_id=$1 ON CONFLICT DO NOTHING', [o.id, t.id]);
+    await db.query('DELETE FROM vehicles WHERE id=$1', [o.id]);
+  }
+  await db.query("INSERT INTO settings (key, value) VALUES ('cars_my_v2', '1') ON CONFLICT (key) DO NOTHING");
 }

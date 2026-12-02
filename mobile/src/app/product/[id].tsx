@@ -11,6 +11,7 @@ import { Icon } from '../../components/Icon';
 import { Hanko, Stripes, Vertical, Watermark } from '../../components/Brand';
 import { Money, Press, Segmented, SkewButton, tap, thud } from '../../components/UI';
 import { NeedsCatalog } from '../../components/Screen';
+import { carName, carSpec } from '../../lib/api';
 
 export default function ProductScreen() {
   return <NeedsCatalog><ProductInner /></NeedsCatalog>;
@@ -106,7 +107,7 @@ function ProductInner() {
           {cars.length ? <>
             <Text style={[head(15, C.ink, 1), { marginTop: 18 }]}>{t('fitsList')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-              {cars.map(v => <View key={v.id} style={[s.carChip, v.id === carId && { borderColor: C.red }]}><Text style={{ fontSize: 12.5, color: v.id === carId ? C.red : C.ink }}>{v.make} {v.model}{v.years ? ` ${v.years}` : ''}</Text></View>)}
+              {cars.map(v => <View key={v.id} style={[s.carChip, v.id === carId && { borderColor: C.red }]}><Text style={{ fontSize: 12.5, color: v.id === carId ? C.red : C.ink }}>{v.make} {carName(v)} · {carSpec(v)}</Text></View>)}
             </View>
           </> : null}
         </View>
