@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../lib/store';
-import { C, head, jp, APPLE } from '../../lib/theme';
+import { C, head, jp, APPLE, brandHead } from '../../lib/theme';
 import { JP } from '../../lib/jp';
 import { Icon } from '../../components/Icon';
 import { CarArt, Logo, Stripes, Vertical } from '../../components/Brand';
@@ -53,9 +53,9 @@ function HomeInner() {
           <Image source={{ uri: hero.image_url }} style={s.bimg} contentFit="contain" />
           <Vertical columns={JP.tagline} size={18} style={{ position: 'absolute', left: 16, top: 16 }} />
           <View style={s.bt}>
-            <Text style={head(12.5, C.red, 1.4)}>{t('bannerEb')}</Text>
-            <Text style={[head(APPLE ? 21 : 26), { marginTop: 6, lineHeight: APPLE ? 27 : 25 }]}>{t('bannerTitle')}</Text>
-            <SkewButton label={t('shopNow')} color={C.ink} height={32} width={124} style={{ marginTop: 12, marginLeft: -3 }} onPress={() => router.push(`/product/${hero.id}`)} />
+            <Text style={brandHead(12.5, C.red, 1.4)}>{t('bannerEb')}</Text>
+            <Text style={[brandHead(26), { marginTop: 6, lineHeight: 25 }]}>{t('bannerTitle')}</Text>
+            <SkewButton slant label={t('shopNow')} color={C.ink} height={32} width={124} style={{ marginTop: 12, marginLeft: -3 }} onPress={() => router.push(`/product/${hero.id}`)} />
           </View>
         </Press>
       ) : null}

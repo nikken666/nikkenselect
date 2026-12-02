@@ -2,7 +2,7 @@
 import React from 'react';
 import { Platform, Pressable, PressableProps, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { C, F, head, jp, sk, CALM, APPLE } from '../lib/theme';
+import { C, F, head, jp, sk, CALM, APPLE, brandHead } from '../lib/theme';
 
 export const tap = () => { if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {}); };
 export const thud = () => { if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); };
@@ -13,14 +13,14 @@ export function Press({ style, children, ...p }: Omit<PressableProps, 'style'> &
 }
 
 /** Parallelogram button (B): the shape is slanted, the label stays upright. */
-export function SkewButton({ label, onPress, color = C.red, height = 52, width, icon, disabled, textStyle, style }:
-  { label: string; onPress?: () => void; color?: string; height?: number; width?: number | `${number}%`; icon?: React.ReactNode; disabled?: boolean; textStyle?: TextStyle; style?: ViewStyle }) {
+export function SkewButton({ label, onPress, color = C.red, height = 52, width, icon, disabled, textStyle, style, slant }:
+  { slant?: boolean; label: string; onPress?: () => void; color?: string; height?: number; width?: number | `${number}%`; icon?: React.ReactNode; disabled?: boolean; textStyle?: TextStyle; style?: ViewStyle }) {
   return (
     <Pressable disabled={disabled} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ height, width, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 }, style]}>
-      <View style={{ flex: 1, backgroundColor: color, borderRadius: APPLE ? 14 : CALM ? 12 : 3, transform: sk('-12deg'), marginHorizontal: CALM ? 4 : height * 0.11, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ transform: sk('12deg'), flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flex: 1, backgroundColor: color, borderRadius: slant ? 3 : APPLE ? 14 : CALM ? 12 : 3, transform: slant ? [{ skewX: '-12deg' }] : sk('-12deg'), marginHorizontal: slant || !CALM ? height * 0.11 : 4, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ transform: slant ? [{ skewX: '12deg' }] : sk('12deg'), flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {icon}
-          <Text style={[head(height >= 48 ? 18 : 14, '#fff', 1.2), textStyle]}>{label}</Text>
+          <Text style={[(slant ? brandHead : head)(height >= 48 ? 18 : 14, '#fff', 1.2), textStyle]}>{label}</Text>
         </View>
       </View>
     </Pressable>

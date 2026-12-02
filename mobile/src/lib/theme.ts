@@ -44,6 +44,8 @@ const iosStyle = (size: number): TextStyle =>
   : size >= 15 ? { fontSize: 15, lineHeight: 20, fontWeight: '600' }
   : size >= 13 ? { fontSize: 13, lineHeight: 18, fontWeight: '600' }
   : { fontSize: 12, lineHeight: 16, fontWeight: '600' };
+/** The brand heading (italic condensed capitals), kept for the home banner in every look. */
+export const brandHead = (size: number, color: string = C.ink, ls = 0.2): TextStyle => ({ fontFamily: F.head, fontSize: size, color, letterSpacing: ls, textTransform: 'uppercase', includeFontPadding: false });
 export const head = (size: number, color: string = C.ink, ls = 0.2): TextStyle => APPLE
   ? { ...iosStyle(size), color, includeFontPadding: false }
   : CALM

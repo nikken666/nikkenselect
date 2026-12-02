@@ -4,7 +4,7 @@ import { StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import { LOGO_XML, LOGO_RATIO } from '../lib/logo';
 import { NIKKEN_PATH, NIKKEN_W } from '../lib/watermark';
-import { C, F, sk, CALM, APPLE } from '../lib/theme';
+import { C, F, sk, CALM, APPLE, LOOK } from '../lib/theme';
 
 export const Logo = ({ height = 36, ink = C.ink }: { height?: number; ink?: string }) =>
   <SvgXml xml={LOGO_XML.split('#15171A').join(ink)} height={height} width={height * LOGO_RATIO} />;
@@ -21,7 +21,6 @@ export function Hanko({ size = 60, label = 'FITS', text = '適合' }: { size?: n
 
 /** Japanese vertical text (tategaki): columns read right to left. */
 export function Vertical({ columns, size = 18, color = C.ink, font = F.mincho, gap = 3, style }: { columns: string[]; size?: number; color?: string; font?: string; gap?: number; style?: ViewStyle }) {
-  if (APPLE) return null;
   return (
     <View style={[{ flexDirection: 'row-reverse', gap }, style]}>
       {columns.map((col, i) => (
@@ -35,10 +34,10 @@ export function Vertical({ columns, size = 18, color = C.ink, font = F.mincho, g
 
 /** Three slanted racing stripes (red, red, ink). */
 export function Stripes({ style, height = 240, scale = 1 }: { style?: ViewStyle; height?: number; scale?: number }) {
-  if (CALM) return null;
+  if (LOOK === 'calm') return null; // the Apple look keeps the stripes on the home banner and product photo
   const w = (x: number) => x * scale;
   return (
-    <View pointerEvents="none" style={[{ position: 'absolute', width: w(140), height, transform: sk('-24deg') }, style]}>
+    <View pointerEvents="none" style={[{ position: 'absolute', width: w(140), height, transform: [{ skewX: '-24deg' }] }, style]}>
       <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: w(40), backgroundColor: C.red }} />
       <View style={{ position: 'absolute', top: 0, bottom: 0, left: w(48), width: w(10), backgroundColor: C.red }} />
       <View style={{ position: 'absolute', top: 0, bottom: 0, left: w(66), width: w(4), backgroundColor: C.ink }} />
@@ -47,7 +46,7 @@ export function Stripes({ style, height = 240, scale = 1 }: { style?: ViewStyle;
 }
 
 /** Big outlined NIKKEN wordmark used as a watermark behind product photos. */
-export const Watermark = ({ width = 420, color = C.outline }: { width?: number; color?: string }) => APPLE ? null : (
+export const Watermark = ({ width = 420, color = C.outline }: { width?: number; color?: string }) => (
   <Svg width={width} height={width * 100 / NIKKEN_W} viewBox={`0 0 ${NIKKEN_W} 100`}><Path d={NIKKEN_PATH} fill="none" stroke={color} strokeWidth={0.9} /></Svg>
 );
 
