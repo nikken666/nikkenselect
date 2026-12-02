@@ -59,7 +59,7 @@ function Inner() {
 
 const s = StyleSheet.create({
   nav: { paddingHorizontal: 16, paddingBottom: 4 },
-  cb: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  cb: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   title: { flexDirection: 'row', alignItems: 'baseline', gap: 9, paddingHorizontal: 18 },
   sec: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, marginTop: 22 },
   bar: { width: 4, height: 15, backgroundColor: C.red, transform: sk('-20deg') },

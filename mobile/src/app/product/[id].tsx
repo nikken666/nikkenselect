@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../lib/store';
-import { C, head, jp, sk } from '../../lib/theme';
+import { C, head, jp, sk, APPLE } from '../../lib/theme';
 import { JP } from '../../lib/jp';
 import { API } from '../../lib/api';
 import { Icon } from '../../components/Icon';
@@ -57,7 +57,7 @@ function ProductInner() {
         </View>
 
         <View style={s.sheet}>
-          <Text style={head(12.5, C.red, 1.4)}>{p.brand}{p.line ? ` · ${p.line}` : ''}</Text>
+          <Text style={head(12.5, APPLE ? C.sub : C.red, 1.4)}>{p.brand}{p.line ? ` · ${p.line}` : ''}</Text>
           <Text style={[head(32), { marginTop: 6, width: fits ? '78%' : '100%', lineHeight: 31 }]}>{name(p)}</Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 6, alignItems: 'center' }}>
             {jpCat ? <Text style={jp(11.5)}>{jpCat}</Text> : null}
@@ -97,7 +97,7 @@ function ProductInner() {
           <View style={s.specs}>
             <View style={s.spec}><Text style={head(18)} numberOfLines={1}>{p.warranty ? p.warranty.split('/')[0].replace('months', 'MO').trim() : '—'}</Text><Text style={s.specL}>{t('warranty')}</Text></View>
             <View style={s.spec}><Text style={head(18, p.stock > 0 ? C.ink : C.red)} numberOfLines={1}>{p.stock > 5 ? t('inStock') : p.stock > 0 ? t('lowStock') : '—'}</Text><Text style={s.specL}>{t('availability')}</Text></View>
-            <View style={s.spec}><Text style={head(18)}>{cars.length}</Text><Text style={s.specL}>{t('fitsList')} · {t('fitsCount', { n: cars.length })}</Text></View>
+            <View style={s.spec}><Text style={head(18)}>{cars.length}</Text><Text style={s.specL}>{t('fitsList')}</Text></View>
           </View>
           {p.stock <= 0 ? <Text style={{ fontSize: 12.5, color: C.sub, marginTop: 8 }}>{t('noStock')}</Text> : null}
 
@@ -144,7 +144,7 @@ const s = StyleSheet.create({
   hero: { backgroundColor: C.tile, overflow: 'hidden' },
   img: { position: 'absolute', left: 48, right: 48, bottom: 40, transform: [{ rotate: '-8deg' }] },
   nav: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
-  cb: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center' },
+  cb: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center' },
   sheet: { marginTop: -24, backgroundColor: C.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 20 },
   fitline: { marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.blush, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9 },
   trade: { backgroundColor: C.ink, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 4 },

@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../lib/store';
-import { C, head, jp } from '../../lib/theme';
+import { C, head, jp, APPLE } from '../../lib/theme';
 import { JP } from '../../lib/jp';
 import { Icon } from '../../components/Icon';
 import { CarArt, Logo, Stripes, Vertical } from '../../components/Brand';
@@ -54,7 +54,7 @@ function HomeInner() {
           <Vertical columns={JP.tagline} size={18} style={{ position: 'absolute', left: 16, top: 16 }} />
           <View style={s.bt}>
             <Text style={head(12.5, C.red, 1.4)}>{t('bannerEb')}</Text>
-            <Text style={[head(26), { marginTop: 6, lineHeight: 25 }]}>{t('bannerTitle')}</Text>
+            <Text style={[head(APPLE ? 21 : 26), { marginTop: 6, lineHeight: APPLE ? 27 : 25 }]}>{t('bannerTitle')}</Text>
             <SkewButton label={t('shopNow')} color={C.ink} height={32} width={124} style={{ marginTop: 12, marginLeft: -3 }} onPress={() => router.push(`/product/${hero.id}`)} />
           </View>
         </Press>
@@ -64,7 +64,7 @@ function HomeInner() {
         {c.categories.map(k => (
           <Press key={k.key} onPress={() => goCat(k.key)} style={s.cat}>
             <View style={s.cc}><Icon name={k.key} size={26} stroke={1.5} /></View>
-            <Text style={[head(12.5, C.ink, 0.5), { marginTop: 7 }]} numberOfLines={1}>{catName(k.key)}</Text>
+            <Text style={[head(12.5, C.ink, 0.5), { marginTop: 7, textAlign: 'center' }]} numberOfLines={APPLE ? 2 : 1}>{catName(k.key)}</Text>
             <Text style={[jp(9.5), { marginTop: 3, letterSpacing: 0.5 }]}>{JP.cat[k.key] || ''}</Text>
           </Press>
         ))}
@@ -97,14 +97,14 @@ function HomeInner() {
 
 const s = StyleSheet.create({
   top: { height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
-  ibtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  ibtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 9, right: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: C.red, borderWidth: 1.5, borderColor: '#fff' },
   search: { marginHorizontal: 16, marginTop: 4, height: 46, borderRadius: 14, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
   notice: { marginHorizontal: 16, marginTop: 8, fontSize: 11.5, color: '#9A6400', backgroundColor: '#FFF4DC', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, overflow: 'hidden' },
   banner: { marginHorizontal: 16, marginTop: 12, height: 158, borderRadius: 18, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, overflow: 'hidden' },
   bimg: { position: 'absolute', right: 22, top: -8, width: 120, height: 168, transform: [{ rotate: '-13deg' }] },
   bt: { position: 'absolute', left: 74, top: 18, width: 160 },
-  cat: { width: 66, alignItems: 'center' },
+  cat: { width: APPLE ? 78 : 66, alignItems: 'center' },
   cc: { width: 54, height: 54, borderRadius: 17, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   garage: { marginHorizontal: 16, marginTop: 16, minHeight: 100, borderRadius: 18, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, padding: 15, overflow: 'hidden' },
 });

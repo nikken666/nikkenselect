@@ -5,14 +5,12 @@ import Svg, { Path, SvgXml } from 'react-native-svg';
 import { LOGO_XML, LOGO_RATIO } from '../lib/logo';
 import { NIKKEN_PATH, NIKKEN_W } from '../lib/watermark';
 import { C, F, sk, CALM, APPLE } from '../lib/theme';
-import { Icon } from './Icon';
 
 export const Logo = ({ height = 36, ink = C.ink }: { height?: number; ink?: string }) =>
   <SvgXml xml={LOGO_XML.split('#15171A').join(ink)} height={height} width={height * LOGO_RATIO} />;
 
 /** Round red seal (hanko) with 適合 = "fits". */
 export function Hanko({ size = 60, label = 'FITS', text = '適合' }: { size?: number; label?: string; text?: string }) {
-  if (APPLE) return <View style={{ width: size * 0.62, height: size * 0.62, borderRadius: size, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={size * 0.38} color="#fff" stroke={2.6} /></View>;
   return (
     <View style={[s.hanko, { width: size, height: size, borderRadius: size / 2, borderWidth: Math.max(1.5, size / 27) }]}>
       <Text style={{ fontFamily: F.mincho, fontSize: size * 0.28, color: C.red, letterSpacing: 1 }}>{text}</Text>

@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Product } from '../lib/api';
 import { useApp } from '../lib/store';
-import { C, head } from '../lib/theme';
+import { C, head, APPLE } from '../lib/theme';
 import { Hanko } from './Brand';
 import { Icon } from './Icon';
 import { Money, Press, thud } from './UI';
@@ -20,7 +20,7 @@ export function ProductCard({ p, width }: { p: Product; width?: number }) {
         {fits ? <View style={{ position: 'absolute', top: 7, left: 7 }}><Hanko size={32} /></View> : null}
         {carId && !fits ? <View style={s.nofit}><Text style={head(10.5, C.sub, 0.8)}>{t('notListed', { car: '' }).trim()}</Text></View> : null}
       </View>
-      <Text style={[head(11.5, C.red, 1), { marginTop: 10 }]} numberOfLines={1}>{p.brand}{p.line ? ` ${p.line}` : ''}</Text>
+      <Text style={[head(11.5, APPLE ? C.sub : C.red, 1), { marginTop: 10 }]} numberOfLines={1}>{p.brand}{p.line ? ` ${p.line}` : ''}</Text>
       <Text style={s.name} numberOfLines={2}>{name(p)}</Text>
       <View style={s.row}>
         <View style={{ flexShrink: 1 }}>

@@ -1,7 +1,7 @@
 export type Lang = 'en' | 'zh' | 'ms';
 
 const en = {
-  tHome: 'Home', tParts: 'Parts', tGarage: 'Garage', tCart: 'Cart', tMe: 'Me',
+  tHome: 'Home', tParts: 'Parts', tGarage: 'Garage', tCars: 'Cars', tCart: 'Cart', tMe: 'Me',
   searchPh: 'Part no., car model or product', bannerEb: 'ULTIMAX', bannerTitle: 'Heavy duty\nfront strut', shopNow: 'Shop now',
   categories: 'Categories', myGarage: 'My garage', addCar: 'Add your car', addCarSub: 'See only the parts that fit', partsFit: '{n} parts fit',
   fitsYour: 'Fits your {car}', recommended: 'Popular parts', viewAll: 'View all', allParts: 'All parts', allBrands: 'All brands', all: 'All',
@@ -27,7 +27,7 @@ const en = {
   uploadReceipt: 'Upload your receipt', uploadSub: 'A screenshot from your bank app, or a photo of the deposit slip.', chooseShot: 'Choose screenshot', takePhoto: 'Take photo', uploading: 'Uploading…',
   receiptReceived: 'Receipt received', receiptSub: 'We are checking your payment and will notify you once it is confirmed.', replaceReceipt: 'Upload a different receipt',
   uploadFailed: 'Upload failed. Check your connection and try again.', tooBig: 'That file is too large. Try a screenshot instead.', badType: 'Please choose a photo or screenshot.',
-  cameraDenied: 'Allow camera access in Settings to take a photo.', qMake: 'Which make is your car?', qModel: 'Which model?', qYear: 'Which year is your car?', qYearSub: 'The year of manufacture on your geran.', qGen: 'Which version?', qGenSub: 'Both versions were sold that year. The new one has the newer look.', qEngine: 'Engine size?', qEngineSub: 'The cc is on your geran and road tax.', qGearbox: 'Gearbox?', qGearboxSub: 'Clutch pedal → Manual. No clutch pedal → Auto.', qOf: 'Question {n}', now: 'now', auto: 'Auto', manual: 'Manual', nModels: '{n} models', nModel: '1 model', quizDone: 'Your car is saved', seeParts: 'See {n} parts that fit', noPartsYet: 'No parts listed for this car yet. Ask us on WhatsApp and we will check.', startAgain: 'Choose again', yourCar: 'Your car', fitsCount: '{n} cars', checking: 'Checking payment', directions: 'Directions', waze: 'Waze', gmaps: 'Google Maps',
+  cameraDenied: 'Allow camera access in Settings to take a photo.', byCar: 'Find parts by car', byCarSub: 'Choose make, model, year, engine and gearbox to see every part that fits it. Nothing is saved.', byCarStart: 'Choose a car', partsForCar: 'Parts for this car', qMake: 'Which make is your car?', qModel: 'Which model?', qYear: 'Which year is your car?', qYearSub: 'The year of manufacture on your geran.', qGen: 'Which version?', qGenSub: 'Both versions were sold that year. The new one has the newer look.', qEngine: 'Engine size?', qEngineSub: 'The cc is on your geran and road tax.', qGearbox: 'Gearbox?', qGearboxSub: 'Clutch pedal → Manual. No clutch pedal → Auto.', qOf: 'Question {n}', now: 'now', auto: 'Auto', manual: 'Manual', nModels: '{n} models', nModel: '1 model', quizDone: 'Your car is saved', seeParts: 'See {n} parts that fit', noPartsYet: 'No parts listed for this car yet. Ask us on WhatsApp and we will check.', startAgain: 'Choose again', yourCar: 'Your car', fitsCount: '{n} cars', checking: 'Checking payment', directions: 'Directions', waze: 'Waze', gmaps: 'Google Maps',
   progress: 'Progress', pickupAt: 'Pick up at', deliverTo: 'Deliver to', backShop: 'Continue shopping',
   me: 'Me', language: 'Language', tradeTitle: 'Workshop / dealer account', tradeSub: 'See trade prices and order in bulk. NIKKEN approves each account.',
   tradeLogin: 'Log in or apply', signedIn: 'Signed in', pending: 'Waiting for approval', approved: 'Trade prices on', logout: 'Log out',
@@ -50,7 +50,7 @@ const en = {
 type Dict = typeof en;
 
 const zh: Dict = {
-  tHome: '首页', tParts: '配件', tGarage: '我的车', tCart: '购物车', tMe: '我的',
+  tHome: '首页', tParts: '配件', tGarage: '我的车', tCars: '车款', tCart: '购物车', tMe: '我的',
   searchPh: '零件号、车型或产品', bannerEb: 'ULTIMAX', bannerTitle: '加强型\n前避震器', shopNow: '立即选购',
   categories: '类别', myGarage: '我的车', addCar: '添加你的车', addCarSub: '只看适合你车的配件', partsFit: '{n} 件配件适用',
   fitsYour: '适合你的 {car}', recommended: '热门配件', viewAll: '查看全部', allParts: '全部配件', allBrands: '全部品牌', all: '全部',
@@ -76,7 +76,7 @@ const zh: Dict = {
   uploadReceipt: '上传付款收据', uploadSub: '银行 App 的截图，或存款单的照片。', chooseShot: '选择截图', takePhoto: '拍照', uploading: '上传中…',
   receiptReceived: '已收到收据', receiptSub: '我们正在核对付款，确认后会通知你。', replaceReceipt: '重新上传收据',
   uploadFailed: '上传失败，请检查网络后再试。', tooBig: '文件太大，请改用截图。', badType: '请选择照片或截图。',
-  cameraDenied: '请在设置中允许使用相机。', qMake: '你的车是什么牌子？', qModel: '哪个车型？', qYear: '你的车是哪一年的？', qYearSub: '车卡（geran）上的出厂年份。', qGen: '哪一代？', qGenSub: '这一年新旧两代都有卖，新一代是新外形。', qEngine: '引擎多少 cc？', qEngineSub: 'cc 写在车卡（geran）和路税上。', qGearbox: '波箱是哪种？', qGearboxSub: '有离合器踏板 → 手排（Manual），没有 → 自排（Auto）。', qOf: '第 {n} 题', now: '至今', auto: '自排', manual: '手排', nModels: '{n} 个车型', nModel: '1 个车型', quizDone: '已保存你的车', seeParts: '查看 {n} 件适合的配件', noPartsYet: '这款车暂时还没有登记配件，可以 WhatsApp 问我们，我们帮你查。', startAgain: '重新选', yourCar: '你的车', fitsCount: '{n} 款车', checking: '核对付款中', directions: '导航', waze: 'Waze', gmaps: 'Google Maps',
+  cameraDenied: '请在设置中允许使用相机。', byCar: '按车款找配件', byCarSub: '选品牌、车型、年份、引擎和波箱，就能看到所有适合的配件。不会保存。', byCarStart: '选车款', partsForCar: '这款车适用的配件', qMake: '你的车是什么牌子？', qModel: '哪个车型？', qYear: '你的车是哪一年的？', qYearSub: '车卡（geran）上的出厂年份。', qGen: '哪一代？', qGenSub: '这一年新旧两代都有卖，新一代是新外形。', qEngine: '引擎多少 cc？', qEngineSub: 'cc 写在车卡（geran）和路税上。', qGearbox: '波箱是哪种？', qGearboxSub: '有离合器踏板 → 手排（Manual），没有 → 自排（Auto）。', qOf: '第 {n} 题', now: '至今', auto: '自排', manual: '手排', nModels: '{n} 个车型', nModel: '1 个车型', quizDone: '已保存你的车', seeParts: '查看 {n} 件适合的配件', noPartsYet: '这款车暂时还没有登记配件，可以 WhatsApp 问我们，我们帮你查。', startAgain: '重新选', yourCar: '你的车', fitsCount: '{n} 款车', checking: '核对付款中', directions: '导航', waze: 'Waze', gmaps: 'Google Maps',
   progress: '进度', pickupAt: '取货地点', deliverTo: '送货到', backShop: '继续购物',
   me: '我的', language: '语言', tradeTitle: '车行 / 经销商账户', tradeSub: '查看批发价并批量下单。每个账户由 NIKKEN 审核。',
   tradeLogin: '登录或申请', signedIn: '已登录', pending: '等待审核', approved: '批发价已开启', logout: '退出',
@@ -98,7 +98,7 @@ const zh: Dict = {
 };
 
 const ms: Dict = {
-  tHome: 'Utama', tParts: 'Alat ganti', tGarage: 'Kereta', tCart: 'Troli', tMe: 'Saya',
+  tHome: 'Utama', tParts: 'Alat ganti', tGarage: 'Kereta', tCars: 'Kereta', tCart: 'Troli', tMe: 'Saya',
   searchPh: 'No. alat, model kereta atau produk', bannerEb: 'ULTIMAX', bannerTitle: 'Strut depan\nheavy duty', shopNow: 'Beli sekarang',
   categories: 'Kategori', myGarage: 'Kereta saya', addCar: 'Tambah kereta anda', addCarSub: 'Lihat alat ganti yang sesuai sahaja', partsFit: '{n} alat ganti sesuai',
   fitsYour: 'Sesuai untuk {car}', recommended: 'Alat ganti popular', viewAll: 'Lihat semua', allParts: 'Semua alat ganti', allBrands: 'Semua jenama', all: 'Semua',
@@ -124,7 +124,7 @@ const ms: Dict = {
   uploadReceipt: 'Muat naik resit anda', uploadSub: 'Tangkapan layar daripada aplikasi bank, atau gambar slip deposit.', chooseShot: 'Pilih tangkapan layar', takePhoto: 'Ambil gambar', uploading: 'Memuat naik…',
   receiptReceived: 'Resit diterima', receiptSub: 'Kami sedang menyemak bayaran anda dan akan maklumkan selepas disahkan.', replaceReceipt: 'Muat naik resit lain',
   uploadFailed: 'Muat naik gagal. Semak sambungan dan cuba lagi.', tooBig: 'Fail terlalu besar. Cuba tangkapan layar.', badType: 'Sila pilih gambar atau tangkapan layar.',
-  cameraDenied: 'Benarkan akses kamera dalam Tetapan untuk mengambil gambar.', qMake: 'Apakah jenama kereta anda?', qModel: 'Model apa?', qYear: 'Kereta anda tahun berapa?', qYearSub: 'Tahun dibuat pada geran.', qGen: 'Versi mana?', qGenSub: 'Kedua-dua versi dijual pada tahun itu. Versi baru berwajah baru.', qEngine: 'Saiz enjin?', qEngineSub: 'cc tertera pada geran dan cukai jalan.', qGearbox: 'Jenis gear?', qGearboxSub: 'Ada pedal klac → Manual. Tiada → Auto.', qOf: 'Soalan {n}', now: 'kini', auto: 'Auto', manual: 'Manual', nModels: '{n} model', nModel: '1 model', quizDone: 'Kereta anda disimpan', seeParts: 'Lihat {n} alat ganti yang sesuai', noPartsYet: 'Belum ada alat ganti untuk kereta ini. Tanya kami di WhatsApp dan kami akan semak.', startAgain: 'Pilih semula', yourCar: 'Kereta anda', fitsCount: '{n} kereta', checking: 'Menyemak bayaran', directions: 'Arah', waze: 'Waze', gmaps: 'Google Maps',
+  cameraDenied: 'Benarkan akses kamera dalam Tetapan untuk mengambil gambar.', byCar: 'Cari alat ganti ikut kereta', byCarSub: 'Pilih jenama, model, tahun, enjin dan gear untuk melihat semua alat ganti yang sesuai. Tiada yang disimpan.', byCarStart: 'Pilih kereta', partsForCar: 'Alat ganti untuk kereta ini', qMake: 'Apakah jenama kereta anda?', qModel: 'Model apa?', qYear: 'Kereta anda tahun berapa?', qYearSub: 'Tahun dibuat pada geran.', qGen: 'Versi mana?', qGenSub: 'Kedua-dua versi dijual pada tahun itu. Versi baru berwajah baru.', qEngine: 'Saiz enjin?', qEngineSub: 'cc tertera pada geran dan cukai jalan.', qGearbox: 'Jenis gear?', qGearboxSub: 'Ada pedal klac → Manual. Tiada → Auto.', qOf: 'Soalan {n}', now: 'kini', auto: 'Auto', manual: 'Manual', nModels: '{n} model', nModel: '1 model', quizDone: 'Kereta anda disimpan', seeParts: 'Lihat {n} alat ganti yang sesuai', noPartsYet: 'Belum ada alat ganti untuk kereta ini. Tanya kami di WhatsApp dan kami akan semak.', startAgain: 'Pilih semula', yourCar: 'Kereta anda', fitsCount: '{n} kereta', checking: 'Menyemak bayaran', directions: 'Arah', waze: 'Waze', gmaps: 'Google Maps',
   progress: 'Kemajuan', pickupAt: 'Ambil di', deliverTo: 'Hantar ke', backShop: 'Teruskan membeli',
   me: 'Saya', language: 'Bahasa', tradeTitle: 'Akaun bengkel / pengedar', tradeSub: 'Lihat harga borong dan pesan secara pukal. NIKKEN meluluskan setiap akaun.',
   tradeLogin: 'Log masuk atau mohon', signedIn: 'Log masuk', pending: 'Menunggu kelulusan', approved: 'Harga borong aktif', logout: 'Log keluar',

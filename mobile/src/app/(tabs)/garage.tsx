@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Redirect, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../lib/store';
 import { C, head, jp } from '../../lib/theme';
@@ -19,7 +19,19 @@ function GarageInner() {
   const { catalog, t, carId, carYear, setCarId, fitsCar, setPartsFilter, biz } = useApp();
   const insets = useSafeAreaInsets();
   const c = catalog!;
-  if (biz) return <Redirect href="/" />;
+  if (biz) return (
+    <ScrollView contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 28 }}>
+      <View style={s.title}><Text style={head(38)}>{t('tCars')}</Text></View>
+      <Card style={{ marginHorizontal: 16, marginTop: 12, padding: 18 }}>
+        <View style={{ alignItems: 'center', paddingVertical: 6 }}><CarArt width={220} /></View>
+        <Text style={[head(24), { marginTop: 10 }]}>{t('byCar')}</Text>
+        <Text style={{ fontSize: 15, color: C.sub, marginTop: 6, lineHeight: 20 }}>{t('byCarSub')}</Text>
+      </Card>
+      <View style={{ marginHorizontal: 12, marginTop: 16 }}>
+        <SkewButton label={t('byCarStart')} icon={<Icon name="search" size={19} color="#fff" stroke={2} />} onPress={() => { tap(); router.push({ pathname: '/add-car', params: { mode: 'lookup' } }); }} />
+      </View>
+    </ScrollView>
+  );
   const car = c.vehicles.find(v => v.id === carId);
   const fitting = c.products.filter(fitsCar).length;
   return (

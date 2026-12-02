@@ -2,7 +2,8 @@
 // A question with only one possible answer is answered automatically. The last screen shows the car and its parts.
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ProductCard } from '../components/ProductCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../lib/store';
 import type { Vehicle } from '../lib/api';
@@ -28,6 +29,7 @@ export default function AddCar() {
 
 function Quiz() {
   const { catalog, t, setCarId, setPartsFilter } = useApp();
+  const lookup = useLocalSearchParams<{ mode?: string }>().mode === 'lookup';
   const insets = useSafeAreaInsets();
   const all = catalog!.vehicles;
   const [picks, setPicks] = useState<Partial<Record<Step, string>>>({});
@@ -48,7 +50,7 @@ function Quiz() {
   useEffect(() => {
     if (step && options.length === 1) { setPicks(p => ({ ...p, [step]: options[0] })); setAuto(a => ({ ...a, [step]: true })); }
   }, [step, options]);
-  useEffect(() => { if (car) { thud(); setCarId(car.id, picks.year ? +picks.year : null); } }, [car?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (car) { thud(); if (!lookup) setCarId(car.id, picks.year ? +picks.year : null); } }, [car?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = (k: string) => { tap(); setPicks(p => ({ ...p, [step!]: k })); };
   const back = () => {
@@ -89,7 +91,7 @@ function Quiz() {
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
             <Text style={head(40, C.red, 0)}>Q{qNo}</Text>
             <Text style={head(13, C.sub, 1.2)}>{t('qOf', { n: qNo })}</Text>
-            <Text style={jp(10.5)}>{JP.myCar}</Text>
+            {lookup ? null : <Text style={jp(10.5)}>{JP.myCar}</Text>}
           </View>
           <Text style={[head(30, C.ink, 0.3), { marginTop: 4, lineHeight: 32 }]}>{Q[step][0]}</Text>
           {Q[step][1] ? <Text style={s.hint}>{Q[step][1]}</Text> : null}
@@ -108,7 +110,7 @@ function Quiz() {
               return (
                 <Press key={k} onPress={() => pick(k)} style={[s.opt, (step === 'make' || step === 'model') && s.opt2, step === 'year' && s.opt3]} accessibilityRole="button">
                   <View style={{ flex: 1 }}>
-                    <Text style={head(step === 'make' || step === 'model' ? 21 : 23, C.ink, 0.4)} numberOfLines={2}>{title}</Text>
+                    <Text style={head(step === 'make' || step === 'model' || step === 'year' ? 18 : 23, C.ink, 0.4)} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>{title}</Text>
                     {sub ? <Text style={s.sub} numberOfLines={2}>{sub}</Text> : null}
                   </View>
                   {step === 'year' ? null : <Icon name="chevR" size={18} color={C.faint} stroke={2} />}
@@ -119,16 +121,20 @@ function Quiz() {
         </ScrollView>
       ) : car ? (
         <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30, alignItems: 'center' }}>
-          <Hanko size={86} text={JP.registered} label="MY CAR" />
-          <Text style={[head(14, C.sub, 1.4), { marginTop: 16 }]}>{t('quizDone')}</Text>
+          {lookup ? null : <Hanko size={86} text={JP.registered} label="MY CAR" />}
+          <Text style={[head(14, C.sub, 1.4), { marginTop: 16 }]}>{lookup ? t('partsForCar') : t('quizDone')}</Text>
           <Text style={[head(15, C.sub, 1.2), { marginTop: 14 }]}>{car.make}</Text>
           <Text style={[head(36, C.ink, 0.3), { textAlign: 'center', lineHeight: 38 }]}>{carName(car)}</Text>
           <Text style={[s.sub, { textAlign: 'center' }]}>{[picks.year, carSpec(car)].filter(Boolean).join(' · ')}</Text>
-          <View style={{ marginVertical: 18 }}><CarArt width={240} /></View>
-          {fitCount ? (
+          {lookup ? <View style={{ height: 16 }} /> : <View style={{ marginVertical: 18 }}><CarArt width={240} /></View>}
+          {lookup ? (
+            <View style={{ alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+              {fitCount ? catalog!.products.filter(p => p.vehicles.includes(car.id)).map(p => <ProductCard key={p.id} p={p} width={165} />) : <Text style={[s.hint, { textAlign: 'center' }]}>{t('noPartsYet')}</Text>}
+            </View>
+          ) : fitCount ? (
             <SkewButton label={t('seeParts', { n: fitCount })} width={300} onPress={() => { setPartsFilter({ cat: 'all', brand: '' }); router.dismissTo ? router.dismissTo('/parts') : router.replace('/parts'); }} />
           ) : <Text style={[s.hint, { textAlign: 'center' }]}>{t('noPartsYet')}</Text>}
-          <Press onPress={restart} style={{ marginTop: 16, padding: 8 }}><Text style={head(14, C.red, 1)}>{t('startAgain')}</Text></Press>
+          <Press onPress={restart} style={{ marginTop: 16, padding: 12 }}><Text style={head(14, C.red, 1)}>{t('startAgain')}</Text></Press>
           <Press onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ padding: 8 }}><Text style={{ color: C.sub, fontSize: 13.5 }}>{t('done')}</Text></Press>
         </ScrollView>
       ) : null}
@@ -138,7 +144,7 @@ function Quiz() {
 
 const s = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
-  cb: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  cb: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   bars: { flex: 1, flexDirection: 'row', gap: 5 },
   bar: { flex: 1, height: 5, backgroundColor: C.line, transform: sk('-20deg') },
   hint: { fontSize: 13.5, color: C.sub, marginTop: 6, lineHeight: 19 },

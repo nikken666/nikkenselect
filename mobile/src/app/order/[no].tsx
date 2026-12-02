@@ -133,7 +133,7 @@ export default function OrderScreen() {
 
 const s = StyleSheet.create({
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
-  cb: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  cb: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 20, paddingVertical: 16 },
   pay: { alignSelf: 'flex-start', marginTop: 8, backgroundColor: '#FFF4DC', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 5 },
   line: { flex: 1, height: 2, backgroundColor: C.line },

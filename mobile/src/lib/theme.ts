@@ -2,13 +2,14 @@
 import { Platform, TextStyle } from 'react-native';
 
 /** Which look to build: 'brand' (default), 'calm' or 'apple' (EXPO_PUBLIC_LOOK). */
-export const LOOK = process.env.EXPO_PUBLIC_LOOK || (process.env.EXPO_PUBLIC_CALM === '1' ? 'calm' : 'brand');
+export const LOOK = process.env.EXPO_PUBLIC_LOOK || (process.env.EXPO_PUBLIC_CALM === '1' ? 'calm' : 'apple');
 export const APPLE = LOOK === 'apple';
 const BRAND = {
   paper: '#F4F4F1', card: '#FFFFFF', ink: '#17191C', sub: '#74787E', line: '#E4E3DE', red: '#CE3339',
   tile: '#EEEDE8', blush: '#FBEDEC', blushInk: '#8A2D30', ok: '#23784A', okBg: '#E9F4ED', faint: '#9EA1A6', outline: '#D6D4CD',
 };
-const APPLE_C = { ...BRAND, paper: '#F2F2F7', card: '#FFFFFF', ink: '#000000', sub: '#8A8A8E', line: '#E5E5EA', tile: '#F2F2F7', faint: '#AEAEB2', outline: '#D1D1D6' };
+// greys chosen for contrast: sub #6C6C70 is 5.2:1 on white / 4.7:1 on #F2F2F7; faint #737378 is 4.7:1 on white
+const APPLE_C = { ...BRAND, paper: '#F2F2F7', card: '#FFFFFF', ink: '#000000', sub: '#6C6C70', line: '#E5E5EA', tile: '#F2F2F7', faint: '#737378', outline: '#D1D1D6' };
 export const C = APPLE ? APPLE_C : BRAND;
 
 export const F = {
@@ -34,8 +35,17 @@ export const FONT_FILES = {
 export const CALM = LOOK !== 'brand';
 /** A slant, or none in the calm look. */
 export const sk = (deg: string) => (CALM ? [] : [{ skewX: deg }]);
+/** The brand look's heading sizes mapped onto iOS text styles (Large Title 34 … Caption 1 12), never below 11 pt. */
+const iosStyle = (size: number): TextStyle =>
+  size >= 34 ? { fontSize: 34, lineHeight: 41, fontWeight: '700', letterSpacing: 0.4 }
+  : size >= 26 ? { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: 0.4 }
+  : size >= 20 ? { fontSize: 22, lineHeight: 28, fontWeight: '700' }
+  : size >= 17 ? { fontSize: 17, lineHeight: 22, fontWeight: '600' }
+  : size >= 15 ? { fontSize: 15, lineHeight: 20, fontWeight: '600' }
+  : size >= 13 ? { fontSize: 13, lineHeight: 18, fontWeight: '600' }
+  : { fontSize: 12, lineHeight: 16, fontWeight: '600' };
 export const head = (size: number, color: string = C.ink, ls = 0.2): TextStyle => APPLE
-  ? { fontSize: Math.round(size * 0.8 * 10) / 10, fontWeight: size >= 26 ? '700' : '600', color, letterSpacing: size >= 26 ? -0.4 : 0, includeFontPadding: false }
+  ? { ...iosStyle(size), color, includeFontPadding: false }
   : CALM
   ? { fontFamily: F.jpBold, fontSize: Math.round(size * 0.78 * 10) / 10, color, letterSpacing: 0, includeFontPadding: false }
   : { fontFamily: F.head, fontSize: size, color, letterSpacing: ls, textTransform: 'uppercase', includeFontPadding: false };
