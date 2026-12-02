@@ -22,6 +22,9 @@ function GarageInner() {
   const car = c.vehicles.find(v => v.id === carId);
   const makes = useMemo(() => [...new Set(c.vehicles.map(v => v.make))], [c.vehicles]);
   const [make, setMake] = useState(car?.make || makes[0] || '');
+  const models = useMemo(() => [...new Set(c.vehicles.filter(v => v.make === make).map(v => v.model))].sort(), [c.vehicles, make]);
+  const [model, setModel] = useState(car?.model || '');
+  const pickMake = (m: string) => { setMake(m); setModel(''); };
   const fitting = c.products.filter(fitsCar).length;
 
   return (
@@ -48,10 +51,13 @@ function GarageInner() {
 
       <Text style={[head(17, C.ink, 1), { marginHorizontal: 18, marginTop: 22 }]}>{car ? t('change') : t('chooseCar')}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, marginTop: 10 }}>
-        {makes.map(m => <Chip key={m} label={m} on={make === m} onPress={() => setMake(m)} />)}
+        {makes.map(m => <Chip key={m} label={m} on={make === m} onPress={() => pickMake(m)} />)}
+      </ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, marginTop: 8 }}>
+        {models.map(m => <Chip key={m} label={m} on={model === m} onPress={() => setModel(model === m ? '' : m)} />)}
       </ScrollView>
       <Card style={{ marginHorizontal: 16, marginTop: 12 }}>
-        {c.vehicles.filter(v => v.make === make).map((v, i) => {
+        {c.vehicles.filter(v => v.make === make && (!model || v.model === model)).map((v, i) => {
           const on = v.id === carId;
           const n = c.products.filter(p => p.vehicles.includes(v.id)).length;
           return (
