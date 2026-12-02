@@ -5,7 +5,7 @@ import Constants from 'expo-constants';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../lib/store';
 import { API, call, OrderSummary } from '../../lib/api';
-import { C, head, jp } from '../../lib/theme';
+import { C, head, jp, sk } from '../../lib/theme';
 import { JP } from '../../lib/jp';
 import { rm } from '../../lib/format';
 import { Icon } from '../../components/Icon';
@@ -121,7 +121,7 @@ export default function Me() {
 const s = StyleSheet.create({
   title: { flexDirection: 'row', alignItems: 'baseline', gap: 9, paddingHorizontal: 18 },
   sec: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, marginTop: 22 },
-  bar: { width: 4, height: 15, backgroundColor: C.red, transform: [{ skewX: '-20deg' }] },
+  bar: { width: 4, height: 15, backgroundColor: C.red, transform: sk('-20deg') },
   pill: { alignSelf: 'flex-start', backgroundColor: C.paper, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 5 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 13 },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },

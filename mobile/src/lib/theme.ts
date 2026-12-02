@@ -25,7 +25,13 @@ export const FONT_FILES = {
 };
 
 /** Italic condensed heading (B). Chinese text falls back to the system font automatically. */
-export const head = (size: number, color: string = C.ink, ls = 0.2): TextStyle => ({ fontFamily: F.head, fontSize: size, color, letterSpacing: ls, textTransform: 'uppercase', includeFontPadding: false });
+/** Calm look (trial): upright headings in sentence case, no slanted shapes. Build with EXPO_PUBLIC_CALM=1. */
+export const CALM = process.env.EXPO_PUBLIC_CALM === '1';
+/** A slant, or none in the calm look. */
+export const sk = (deg: string) => (CALM ? [] : [{ skewX: deg }]);
+export const head = (size: number, color: string = C.ink, ls = 0.2): TextStyle => CALM
+  ? { fontFamily: F.jpBold, fontSize: Math.round(size * 0.78 * 10) / 10, color, letterSpacing: 0, includeFontPadding: false }
+  : { fontFamily: F.head, fontSize: size, color, letterSpacing: ls, textTransform: 'uppercase', includeFontPadding: false };
 export const body = (size = 14, weight: TextStyle['fontWeight'] = '400', color: string = C.ink): TextStyle => ({ fontSize: size, fontWeight: weight, color });
 export const jp = (size = 10.5, color: string = C.sub, bold = false): TextStyle => ({ fontFamily: bold ? F.jpBold : F.jp, fontSize: size, color, letterSpacing: 1 });
 

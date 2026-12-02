@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../lib/store';
 import { call, ApiError } from '../../lib/api';
 import { getPushToken } from '../../lib/push';
-import { C, head, jp } from '../../lib/theme';
+import { C, head, jp, sk } from '../../lib/theme';
 import { JP } from '../../lib/jp';
 import { rm } from '../../lib/format';
 import { Icon } from '../../components/Icon';
@@ -25,7 +25,7 @@ export default function Cart() {
 function Section({ title, jpLabel }: { title: string; jpLabel: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, marginTop: 22 }}>
-      <View style={{ width: 4, height: 15, backgroundColor: C.red, transform: [{ skewX: '-20deg' }] }} />
+      <View style={{ width: 4, height: 15, backgroundColor: C.red, transform: sk('-20deg') }} />
       <Text style={head(17, C.ink, 1)}>{title}</Text>
       <Text style={jp(10.5)}>{jpLabel}</Text>
     </View>
@@ -243,7 +243,7 @@ const s = StyleSheet.create({
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.6, borderColor: '#C9C8C2' },
   radioOn: { borderWidth: 6.5, borderColor: C.red },
   fee: { backgroundColor: C.okBg, paddingHorizontal: 7, paddingVertical: 5, borderRadius: 5 },
-  save: { backgroundColor: C.ok, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 5, transform: [{ skewX: '-8deg' }] },
+  save: { backgroundColor: C.ok, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 5, transform: sk('-8deg') },
   input: { fontSize: 15, color: C.ink, paddingHorizontal: 14, paddingVertical: 13 },
   sum: { marginHorizontal: 18, marginTop: 18, gap: 8 },
   sumRow: { flexDirection: 'row', justifyContent: 'space-between' },

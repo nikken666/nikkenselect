@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../lib/store';
-import { C, head, jp } from '../lib/theme';
+import { C, head, jp, sk } from '../lib/theme';
 import { JP } from '../lib/jp';
 import { Icon } from '../components/Icon';
 import { MemberCard, TierStamp } from '../components/Member';
@@ -62,7 +62,7 @@ const s = StyleSheet.create({
   cb: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   title: { flexDirection: 'row', alignItems: 'baseline', gap: 9, paddingHorizontal: 18 },
   sec: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, marginTop: 22 },
-  bar: { width: 4, height: 15, backgroundColor: C.red, transform: [{ skewX: '-20deg' }] },
+  bar: { width: 4, height: 15, backgroundColor: C.red, transform: sk('-20deg') },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 12 },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
 });

@@ -3,7 +3,7 @@ import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useApp } from '../lib/store';
-import { C, head } from '../lib/theme';
+import { C, head, sk } from '../lib/theme';
 import { Icon } from './Icon';
 import { tap } from './UI';
 
@@ -38,7 +38,7 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
 const s = StyleSheet.create({
   bar: { flexDirection: 'row', backgroundColor: Platform.OS === 'web' ? 'rgba(255,255,255,0.96)' : '#FFFFFF', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line, paddingTop: 8 },
   tab: { flex: 1, alignItems: 'center' },
-  ind: { position: 'absolute', top: -8, width: 30, height: 3, backgroundColor: C.red, transform: [{ skewX: '-20deg' }] },
+  ind: { position: 'absolute', top: -8, width: 30, height: 3, backgroundColor: C.red, transform: sk('-20deg') },
   badge: { position: 'absolute', top: -4, left: '52%', minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.red, borderWidth: 1.5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeT: { color: '#fff', fontSize: 10.5, fontWeight: '700' },
 });

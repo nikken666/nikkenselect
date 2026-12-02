@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../lib/store';
 import type { Vehicle } from '../lib/api';
 import { carName, carSpec } from '../lib/api';
-import { C, head, jp } from '../lib/theme';
+import { C, head, jp, sk } from '../lib/theme';
 import { JP } from '../lib/jp';
 import { Icon } from '../components/Icon';
 import { CarArt, Hanko } from '../components/Brand';
@@ -140,7 +140,7 @@ const s = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
   cb: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   bars: { flex: 1, flexDirection: 'row', gap: 5 },
-  bar: { flex: 1, height: 5, backgroundColor: C.line, transform: [{ skewX: '-20deg' }] },
+  bar: { flex: 1, height: 5, backgroundColor: C.line, transform: sk('-20deg') },
   hint: { fontSize: 13.5, color: C.sub, marginTop: 6, lineHeight: 19 },
   grid: { marginTop: 18, gap: 10 },
   grid2: { flexDirection: 'row', flexWrap: 'wrap' },

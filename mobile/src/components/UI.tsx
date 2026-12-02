@@ -2,7 +2,7 @@
 import React from 'react';
 import { Platform, Pressable, PressableProps, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { C, F, head, jp } from '../lib/theme';
+import { C, F, head, jp, sk, CALM } from '../lib/theme';
 
 export const tap = () => { if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {}); };
 export const thud = () => { if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); };
@@ -17,8 +17,8 @@ export function SkewButton({ label, onPress, color = C.red, height = 52, width, 
   { label: string; onPress?: () => void; color?: string; height?: number; width?: number | `${number}%`; icon?: React.ReactNode; disabled?: boolean; textStyle?: TextStyle; style?: ViewStyle }) {
   return (
     <Pressable disabled={disabled} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ height, width, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 }, style]}>
-      <View style={{ flex: 1, backgroundColor: color, borderRadius: 3, transform: [{ skewX: '-12deg' }], marginHorizontal: height * 0.11, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ transform: [{ skewX: '12deg' }], flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flex: 1, backgroundColor: color, borderRadius: CALM ? 12 : 3, transform: sk('-12deg'), marginHorizontal: CALM ? 4 : height * 0.11, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ transform: sk('12deg'), flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {icon}
           <Text style={[head(height >= 48 ? 18 : 14, '#fff', 1.2), textStyle]}>{label}</Text>
         </View>
@@ -32,7 +32,7 @@ export function SectionHead({ title, jpLabel, action, onAction, style }: { title
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-        <View style={{ width: 5, height: 18, backgroundColor: C.red, transform: [{ skewX: '-20deg' }] }} />
+        <View style={{ width: 5, height: 18, backgroundColor: C.red, transform: sk('-20deg') }} />
         <Text style={head(21)} numberOfLines={1}>{title}</Text>
         {jpLabel ? <Text style={jp(10.5)}>{jpLabel}</Text> : null}
       </View>
@@ -68,7 +68,7 @@ export function Chip({ label, on, onPress }: { label: string; on: boolean; onPre
 
 export const Money = ({ sen, size = 22, color = C.ink }: { sen: number; size?: number; color?: string }) => {
   const v = 'RM ' + (sen / 100).toLocaleString('en-MY', { minimumFractionDigits: sen % 100 ? 2 : 0, maximumFractionDigits: 2 });
-  return <Text style={{ fontFamily: F.head, fontSize: size, color, letterSpacing: 0.2, includeFontPadding: false }}>{v}</Text>;
+  return <Text style={{ fontFamily: CALM ? F.num : F.head, fontSize: size, color, letterSpacing: 0.2, includeFontPadding: false }}>{v}</Text>;
 };
 
 export const Card = ({ children, style }: { children: React.ReactNode; style?: ViewStyle | ViewStyle[] }) => <View style={[s.card, style as any]}>{children}</View>;

@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../lib/store';
-import { C, head, jp } from '../../lib/theme';
+import { C, head, jp, sk } from '../../lib/theme';
 import { JP } from '../../lib/jp';
 import { API } from '../../lib/api';
 import { Icon } from '../../components/Icon';
@@ -153,7 +153,7 @@ const s = StyleSheet.create({
   specs: { flexDirection: 'row', gap: 8, marginTop: 12 },
   spec: { flex: 1, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 9 },
   specL: { fontSize: 9.5, fontWeight: '600', color: C.sub, letterSpacing: 0.5, marginTop: 4, textTransform: 'uppercase' },
-  sq: { width: 7, height: 7, backgroundColor: C.red, transform: [{ skewX: '-15deg' }] },
+  sq: { width: 7, height: 7, backgroundColor: C.red, transform: sk('-15deg') },
   carChip: { borderWidth: 1, borderColor: C.line, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4 },
   fitBox: { marginTop: 8, borderWidth: 1, borderColor: C.line, borderRadius: 14, overflow: 'hidden' },
   fitRow: { paddingHorizontal: 12, paddingVertical: 10 },
