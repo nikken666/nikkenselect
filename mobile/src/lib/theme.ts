@@ -1,10 +1,15 @@
 // Design tokens: A's paper, cards and stamps + B's italic condensed heads, stripes and slanted buttons.
 import { Platform, TextStyle } from 'react-native';
 
-export const C = {
+/** Which look to build: 'brand' (default), 'calm' or 'apple' (EXPO_PUBLIC_LOOK). */
+export const LOOK = process.env.EXPO_PUBLIC_LOOK || (process.env.EXPO_PUBLIC_CALM === '1' ? 'calm' : 'brand');
+export const APPLE = LOOK === 'apple';
+const BRAND = {
   paper: '#F4F4F1', card: '#FFFFFF', ink: '#17191C', sub: '#74787E', line: '#E4E3DE', red: '#CE3339',
   tile: '#EEEDE8', blush: '#FBEDEC', blushInk: '#8A2D30', ok: '#23784A', okBg: '#E9F4ED', faint: '#9EA1A6', outline: '#D6D4CD',
 };
+const APPLE_C = { ...BRAND, paper: '#F2F2F7', card: '#FFFFFF', ink: '#000000', sub: '#8A8A8E', line: '#E5E5EA', tile: '#F2F2F7', faint: '#AEAEB2', outline: '#D1D1D6' };
+export const C = APPLE ? APPLE_C : BRAND;
 
 export const F = {
   head: 'BarlowCondensed-ExtraBoldItalic',
@@ -26,14 +31,16 @@ export const FONT_FILES = {
 
 /** Italic condensed heading (B). Chinese text falls back to the system font automatically. */
 /** Calm look (trial): upright headings in sentence case, no slanted shapes. Build with EXPO_PUBLIC_CALM=1. */
-export const CALM = process.env.EXPO_PUBLIC_CALM === '1';
+export const CALM = LOOK !== 'brand';
 /** A slant, or none in the calm look. */
 export const sk = (deg: string) => (CALM ? [] : [{ skewX: deg }]);
-export const head = (size: number, color: string = C.ink, ls = 0.2): TextStyle => CALM
+export const head = (size: number, color: string = C.ink, ls = 0.2): TextStyle => APPLE
+  ? { fontSize: Math.round(size * 0.8 * 10) / 10, fontWeight: size >= 26 ? '700' : '600', color, letterSpacing: size >= 26 ? -0.4 : 0, includeFontPadding: false }
+  : CALM
   ? { fontFamily: F.jpBold, fontSize: Math.round(size * 0.78 * 10) / 10, color, letterSpacing: 0, includeFontPadding: false }
   : { fontFamily: F.head, fontSize: size, color, letterSpacing: ls, textTransform: 'uppercase', includeFontPadding: false };
 export const body = (size = 14, weight: TextStyle['fontWeight'] = '400', color: string = C.ink): TextStyle => ({ fontSize: size, fontWeight: weight, color });
-export const jp = (size = 10.5, color: string = C.sub, bold = false): TextStyle => ({ fontFamily: bold ? F.jpBold : F.jp, fontSize: size, color, letterSpacing: 1 });
+export const jp = (size = 10.5, color: string = C.sub, bold = false): TextStyle => APPLE ? { display: 'none' } : ({ fontFamily: bold ? F.jpBold : F.jp, fontSize: size, color, letterSpacing: 1 });
 
 export const shadow = Platform.select({
   ios: { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },

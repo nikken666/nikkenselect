@@ -4,13 +4,15 @@ import { StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import { LOGO_XML, LOGO_RATIO } from '../lib/logo';
 import { NIKKEN_PATH, NIKKEN_W } from '../lib/watermark';
-import { C, F, sk, CALM } from '../lib/theme';
+import { C, F, sk, CALM, APPLE } from '../lib/theme';
+import { Icon } from './Icon';
 
 export const Logo = ({ height = 36, ink = C.ink }: { height?: number; ink?: string }) =>
   <SvgXml xml={LOGO_XML.split('#15171A').join(ink)} height={height} width={height * LOGO_RATIO} />;
 
 /** Round red seal (hanko) with 適合 = "fits". */
 export function Hanko({ size = 60, label = 'FITS', text = '適合' }: { size?: number; label?: string; text?: string }) {
+  if (APPLE) return <View style={{ width: size * 0.62, height: size * 0.62, borderRadius: size, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={size * 0.38} color="#fff" stroke={2.6} /></View>;
   return (
     <View style={[s.hanko, { width: size, height: size, borderRadius: size / 2, borderWidth: Math.max(1.5, size / 27) }]}>
       <Text style={{ fontFamily: F.mincho, fontSize: size * 0.28, color: C.red, letterSpacing: 1 }}>{text}</Text>
@@ -21,6 +23,7 @@ export function Hanko({ size = 60, label = 'FITS', text = '適合' }: { size?: n
 
 /** Japanese vertical text (tategaki): columns read right to left. */
 export function Vertical({ columns, size = 18, color = C.ink, font = F.mincho, gap = 3, style }: { columns: string[]; size?: number; color?: string; font?: string; gap?: number; style?: ViewStyle }) {
+  if (APPLE) return null;
   return (
     <View style={[{ flexDirection: 'row-reverse', gap }, style]}>
       {columns.map((col, i) => (
@@ -46,7 +49,7 @@ export function Stripes({ style, height = 240, scale = 1 }: { style?: ViewStyle;
 }
 
 /** Big outlined NIKKEN wordmark used as a watermark behind product photos. */
-export const Watermark = ({ width = 420, color = C.outline }: { width?: number; color?: string }) => (
+export const Watermark = ({ width = 420, color = C.outline }: { width?: number; color?: string }) => APPLE ? null : (
   <Svg width={width} height={width * 100 / NIKKEN_W} viewBox={`0 0 ${NIKKEN_W} 100`}><Path d={NIKKEN_PATH} fill="none" stroke={color} strokeWidth={0.9} /></Svg>
 );
 

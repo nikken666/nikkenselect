@@ -3,7 +3,7 @@ import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useApp } from '../lib/store';
-import { C, head, sk } from '../lib/theme';
+import { C, head, sk, APPLE } from '../lib/theme';
 import { Icon } from './Icon';
 import { tap } from './UI';
 
@@ -24,7 +24,7 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
         };
         return (
           <Pressable key={route.key} onPress={onPress} style={s.tab} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={t(LABEL[route.name] || 'tHome')}>
-            {focused ? <View style={s.ind} /> : null}
+            {focused && !APPLE ? <View style={s.ind} /> : null}
             <Icon name={ICON[route.name] || 'grid'} size={25} color={focused ? C.red : C.faint} stroke={focused ? 1.9 : 1.6} />
             <Text style={[head(11.5, focused ? C.ink : C.faint, 0.8), { marginTop: 3 }]} numberOfLines={1}>{t(LABEL[route.name] || 'tHome')}</Text>
             {route.name === 'cart' && count > 0 ? <View style={s.badge}><Text style={s.badgeT}>{count > 99 ? '99' : count}</Text></View> : null}
