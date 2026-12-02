@@ -18,7 +18,7 @@ export default function Home() {
 }
 
 function HomeInner() {
-  const { catalog, t, lang, carId, fitsCar, setPartsFilter, reload, orders } = useApp();
+  const { catalog, t, lang, carId, fitsCar, setPartsFilter, reload, orders, biz } = useApp();
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = React.useState(false);
   const c = catalog!;
@@ -70,7 +70,7 @@ function HomeInner() {
         ))}
       </ScrollView>
 
-      <Press onPress={() => router.navigate('/garage')} style={s.garage}>
+      {biz ? null : <Press onPress={() => router.push(car ? '/garage' : '/add-car')} style={s.garage}>
         <Text style={[head(11.5, C.sub, 1.4)]}>{t('myGarage')}  <Text style={jp(10)}>{JP.garage}</Text></Text>
         {car ? <>
           <Text style={[head(24), { marginTop: 6 }]} numberOfLines={1}>{car.make} {carName(car)}</Text>
@@ -84,7 +84,7 @@ function HomeInner() {
         </>}
         <View style={{ position: 'absolute', right: 16, bottom: 14 }}><CarArt width={124} /></View>
         <View style={{ position: 'absolute', right: 12, top: 12 }}><Icon name="chevR" size={18} color={C.sub} /></View>
-      </Press>
+      </Press>}
 
       <SectionHead title={car ? t('fitsYour', { car: car.model }) : t('recommended')} jpLabel={car ? JP.fitParts : JP.recommended}
         action={t('viewAll')} onAction={() => goCat('all')} style={{ paddingHorizontal: 16, marginTop: 22, marginBottom: 12 }} />

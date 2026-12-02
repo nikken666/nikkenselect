@@ -19,7 +19,7 @@ type Ctx = {
   contact: Contact; setContact: (c: Contact) => void;
   partsFilter: { cat: string; brand: string }; setPartsFilter: (f: { cat: string; brand: string }) => void;
   pushToken: string; setPushToken: (t: string) => void;
-  name: (p: Product) => string; fitsCar: (p: Product) => boolean; carLabel: string;
+  name: (p: Product) => string; fitsCar: (p: Product) => boolean; carLabel: string; biz: boolean;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -67,9 +67,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<Ctx>(() => {
     const dict = DICT[lang];
-    const car = catalog?.vehicles.find(v => v.id === carId);
+    // workshops and parts shops work on many cars: no "my car" for them, product pages list every car instead
+    const biz = !!catalog?.account && catalog.account.kind !== 'retail';
+    const myCar = biz ? null : carId;
+    const car = catalog?.vehicles.find(v => v.id === myCar);
     return {
-      ready, lang, catalog, loadError, reload, carId, cart, orders, token, contact, partsFilter, setPartsFilter, pushToken, setPushToken,
+      ready, lang, catalog, loadError, reload, carId: myCar, biz, cart, orders, token, contact, partsFilter, setPartsFilter, pushToken, setPushToken,
       setLang: l => { setLangS(l); save('lang', l); },
       t: (k, v) => (v ? fill(dict[k], v) : dict[k]),
       setCarId: id => { setCarIdS(id); save('car', id); },
@@ -81,7 +84,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setToken: tk => { setTokenS(tk); tokenRef.current = tk; save('token', tk); reload(); },
       setContact: c => { setContactS(c); save('contact', c); },
       name: p => (lang === 'zh' ? p.name_zh : lang === 'ms' ? p.name_ms : p.name_en) || p.name_en,
-      fitsCar: p => !carId || p.vehicles.includes(carId),
+      fitsCar: p => !myCar || p.vehicles.includes(myCar),
       carLabel: car ? `${car.make} ${car.model}${car.engine ? ` ${car.engine}` : ''}${car.trans ? ` ${car.trans}` : ''}` : '',
     };
   }, [ready, lang, catalog, loadError, reload, carId, cart, orders, token, contact, partsFilter, pushToken]);

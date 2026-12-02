@@ -26,6 +26,7 @@ function Root() {
         <Stack.Screen name="search" options={{ animation: 'fade' }} />
         <Stack.Screen name="account" options={{ presentation: 'modal' }} />
         <Stack.Screen name="member" />
+        <Stack.Screen name="add-car" options={{ animation: 'slide_from_bottom' }} />
       </Stack>
     </>
   );

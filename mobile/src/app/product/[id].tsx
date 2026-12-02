@@ -33,6 +33,7 @@ function ProductInner() {
   const fits = !!carId && fitsCar(p);
   const feats = String((lang === 'zh' ? p.features_zh : lang === 'ms' ? p.features_ms : p.features_en) || p.features_en).split('\n').filter(Boolean);
   const cars = catalog!.vehicles.filter(v => p.vehicles.includes(v.id));
+  const groups = [...cars.reduce((m, v) => { const k = `${v.make}|${v.model}|${v.gen}|${v.years}`; m.set(k, [...(m.get(k) || []), v]); return m; }, new Map<string, typeof cars>())];
   const jpCat = JP.cat[p.category] || '';
 
   const add = () => {
@@ -96,7 +97,7 @@ function ProductInner() {
           <View style={s.specs}>
             <View style={s.spec}><Text style={head(18)} numberOfLines={1}>{p.warranty ? p.warranty.split('/')[0].replace('months', 'MO').trim() : '—'}</Text><Text style={s.specL}>{t('warranty')}</Text></View>
             <View style={s.spec}><Text style={head(18, p.stock > 0 ? C.ink : C.red)} numberOfLines={1}>{p.stock > 5 ? t('inStock') : p.stock > 0 ? t('lowStock') : '—'}</Text><Text style={s.specL}>{t('availability')}</Text></View>
-            <View style={s.spec}><Text style={head(18)}>{cars.length}</Text><Text style={s.specL}>{t('fitsList')}</Text></View>
+            <View style={s.spec}><Text style={head(18)}>{cars.length}</Text><Text style={s.specL}>{t('fitsList')} · {t('fitsCount', { n: cars.length })}</Text></View>
           </View>
           {p.stock <= 0 ? <Text style={{ fontSize: 12.5, color: C.sub, marginTop: 8 }}>{t('noStock')}</Text> : null}
 
@@ -105,9 +106,17 @@ function ProductInner() {
           ))}</View> : null}
 
           {cars.length ? <>
-            <Text style={[head(15, C.ink, 1), { marginTop: 18 }]}>{t('fitsList')}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-              {cars.map(v => <View key={v.id} style={[s.carChip, v.id === carId && { borderColor: C.red }]}><Text style={{ fontSize: 12.5, color: v.id === carId ? C.red : C.ink }}>{v.make} {carName(v)} · {carSpec(v)}</Text></View>)}
+            <Text style={[head(15, C.ink, 1), { marginTop: 18 }]}>{t('fitsList')} · {t('fitsCount', { n: cars.length })}</Text>
+            <View style={s.fitBox}>
+              {groups.map(([k, vs], i) => (
+                <View key={k} style={[s.fitRow, i > 0 && s.fitLine]}>
+                  <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink }}>{vs[0].make} {vs[0].model}</Text>
+                  <Text style={{ fontSize: 12, color: C.sub, marginTop: 1 }}>{[vs[0].gen, vs[0].years].filter(Boolean).join(' · ')}</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 6 }}>
+                    {vs.map(v => <View key={v.id} style={[s.carChip, v.id === carId && { borderColor: C.red, backgroundColor: C.blush }]}><Text style={{ fontSize: 12, color: v.id === carId ? C.red : C.ink }}>{[v.engine, v.trans].filter(Boolean).join(' ') || carSpec(v)}</Text></View>)}
+                  </View>
+                </View>
+              ))}
             </View>
           </> : null}
         </View>
@@ -145,7 +154,10 @@ const s = StyleSheet.create({
   spec: { flex: 1, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 9 },
   specL: { fontSize: 9.5, fontWeight: '600', color: C.sub, letterSpacing: 0.5, marginTop: 4, textTransform: 'uppercase' },
   sq: { width: 7, height: 7, backgroundColor: C.red, transform: [{ skewX: '-15deg' }] },
-  carChip: { borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 6 },
+  carChip: { borderWidth: 1, borderColor: C.line, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4 },
+  fitBox: { marginTop: 8, borderWidth: 1, borderColor: C.line, borderRadius: 14, overflow: 'hidden' },
+  fitRow: { paddingHorizontal: 12, paddingVertical: 10 },
+  fitLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
   toast: { position: 'absolute', left: 16, right: 16, backgroundColor: C.ink, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 13 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, backgroundColor: '#fff', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
 });

@@ -1,0 +1,141 @@
+// "Add your car" as a short quiz: one question per screen (make → model → years → engine → gearbox).
+// A question with only one possible answer is answered automatically. The last screen shows the car and its parts.
+import React, { useEffect, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useApp } from '../lib/store';
+import type { Vehicle } from '../lib/api';
+import { carName, carSpec } from '../lib/api';
+import { C, head, jp } from '../lib/theme';
+import { JP } from '../lib/jp';
+import { Icon } from '../components/Icon';
+import { CarArt, Hanko } from '../components/Brand';
+import { Press, SkewButton, tap, thud } from '../components/UI';
+import { NeedsCatalog } from '../components/Screen';
+
+type Step = 'make' | 'model' | 'gen' | 'engine' | 'trans';
+const STEPS: Step[] = ['make', 'model', 'gen', 'engine', 'trans'];
+const keyOf = (v: Vehicle, st: Step) =>
+  st === 'make' ? v.make : st === 'model' ? v.model : st === 'gen' ? `${v.years}|${v.gen || ''}` : st === 'engine' ? `${v.engine || ''}|${v.cc || 0}` : v.trans || '';
+
+export default function AddCar() {
+  return <NeedsCatalog><Quiz /></NeedsCatalog>;
+}
+
+function Quiz() {
+  const { catalog, t, setCarId, setPartsFilter } = useApp();
+  const insets = useSafeAreaInsets();
+  const all = catalog!.vehicles;
+  const [picks, setPicks] = useState<Partial<Record<Step, string>>>({});
+  const [auto, setAuto] = useState<Partial<Record<Step, boolean>>>({});
+
+  const pool = (upto: number) => all.filter(v => STEPS.slice(0, upto).every(st => picks[st] === undefined || keyOf(v, st) === picks[st]));
+  const at = STEPS.findIndex(st => picks[st] === undefined);
+  const step = at === -1 ? null : STEPS[at];
+  const left = pool(at === -1 ? 5 : at);
+  const options = useMemo(() => (step ? [...new Set(left.map(v => keyOf(v, step)))] : []), [step, left]); // eslint-disable-line react-hooks/exhaustive-deps
+  const car = step ? null : left[0];
+
+  // only one possible answer → answer it and move on
+  useEffect(() => {
+    if (step && options.length === 1) { setPicks(p => ({ ...p, [step]: options[0] })); setAuto(a => ({ ...a, [step]: true })); }
+  }, [step, options]);
+  useEffect(() => { if (car) { thud(); setCarId(car.id); } }, [car?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pick = (k: string) => { tap(); setPicks(p => ({ ...p, [step!]: k })); };
+  const back = () => {
+    const last = at === -1 ? 4 : at - 1;
+    let i = last;
+    while (i >= 0 && auto[STEPS[i]]) i--; // skip questions that were answered automatically
+    if (i < 0) { router.canGoBack() ? router.back() : router.replace('/'); return; }
+    const keep = (st: Step, j: number) => j < i;
+    setPicks(p => Object.fromEntries(Object.entries(p).filter(([st]) => keep(st as Step, STEPS.indexOf(st as Step)))) as any);
+    setAuto(a => Object.fromEntries(Object.entries(a).filter(([st]) => keep(st as Step, STEPS.indexOf(st as Step)))) as any);
+  };
+  const restart = () => { tap(); setPicks({}); setAuto({}); };
+
+  const Q: Record<Step, [string, string]> = {
+    make: [t('qMake'), ''], model: [t('qModel'), ''], gen: [t('qYears'), t('qYearsSub')], engine: [t('qEngine'), t('qEngineSub')], trans: [t('qGearbox'), t('qGearboxSub')],
+  };
+  const years = (y: string) => (y.endsWith('–') ? `${y.slice(0, -1)} – ${t('now')}` : y.replace('–', ' – '));
+  const gearTitle = (tr: string) => {
+    const type = tr.split(' ')[0];
+    return type === 'MT' ? t('manual') : type === 'AT' ? t('auto') : type ? `${t('auto')} (${type})` : t('auto');
+  };
+  const n = all.filter(v => v.make === picks.make);
+  const fitCount = car ? catalog!.products.filter(p => p.vehicles.includes(car.id)).length : 0;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: C.paper }}>
+      <View style={[s.top, { paddingTop: insets.top + 6 }]}>
+        <Press onPress={back} style={s.cb} accessibilityLabel="Back"><Icon name="back" size={20} stroke={2} /></Press>
+        <View style={s.bars}>
+          {STEPS.map((st, i) => <View key={st} style={[s.bar, (at === -1 || i < at) && { backgroundColor: C.red }]} />)}
+        </View>
+        <Press onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={s.cb} accessibilityLabel="Close"><Icon name="close" size={18} stroke={2} /></Press>
+      </View>
+
+      {step ? (
+        <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+            <Text style={head(40, C.red, 0)}>Q{at + 1}</Text>
+            <Text style={head(13, C.sub, 1.2)}>{t('qOf', { n: at + 1, total: 5 })}</Text>
+            <Text style={jp(10.5)}>{JP.myCar}</Text>
+          </View>
+          <Text style={[head(30, C.ink, 0.3), { marginTop: 4, lineHeight: 32 }]}>{Q[step][0]}</Text>
+          {Q[step][1] ? <Text style={s.hint}>{Q[step][1]}</Text> : null}
+          {picks.make ? <Text style={[head(13, C.sub, 1), { marginTop: 10 }]}>{[picks.make, picks.model, picks.gen && years(picks.gen.split('|')[0]), picks.engine?.split('|')[0]].filter(Boolean).join('  ›  ')}</Text> : null}
+
+          <View style={[s.grid, (step === 'make' || step === 'model') && s.grid2]}>
+            {options.map(k => {
+              const ex = left.find(v => keyOf(v, step) === k)!;
+              let title = k, sub = '';
+              if (step === 'make') { const m = new Set(all.filter(v => v.make === k).map(v => v.model)).size; sub = m === 1 ? t('nModel') : t('nModels', { n: m }); }
+              if (step === 'model') { const ys = n.filter(v => v.model === k).map(v => v.years); sub = `${ys[0]?.split('–')[0]} – ${ys.some(y => y.endsWith('–')) ? t('now') : ys[ys.length - 1]?.split('–')[1]}`; }
+              if (step === 'gen') { title = years(ex.years); sub = ex.gen || ''; }
+              if (step === 'engine') { title = ex.engine || '—'; sub = ex.cc ? `${ex.cc.toLocaleString('en-MY')} cc` : ''; }
+              if (step === 'trans') { title = gearTitle(k); sub = k; }
+              return (
+                <Press key={k} onPress={() => pick(k)} style={[s.opt, (step === 'make' || step === 'model') && s.opt2]} accessibilityRole="button">
+                  <View style={{ flex: 1 }}>
+                    <Text style={head(step === 'make' || step === 'model' ? 21 : 23, C.ink, 0.4)} numberOfLines={2}>{title}</Text>
+                    {sub ? <Text style={s.sub} numberOfLines={2}>{sub}</Text> : null}
+                  </View>
+                  <Icon name="chevR" size={18} color={C.faint} stroke={2} />
+                </Press>
+              );
+            })}
+          </View>
+        </ScrollView>
+      ) : car ? (
+        <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30, alignItems: 'center' }}>
+          <Hanko size={86} text={JP.registered} label="MY CAR" />
+          <Text style={[head(14, C.sub, 1.4), { marginTop: 16 }]}>{t('quizDone')}</Text>
+          <Text style={[head(15, C.sub, 1.2), { marginTop: 14 }]}>{car.make}</Text>
+          <Text style={[head(36, C.ink, 0.3), { textAlign: 'center', lineHeight: 38 }]}>{carName(car)}</Text>
+          <Text style={[s.sub, { textAlign: 'center' }]}>{carSpec(car)}</Text>
+          <View style={{ marginVertical: 18 }}><CarArt width={240} /></View>
+          {fitCount ? (
+            <SkewButton label={t('seeParts', { n: fitCount })} width={300} onPress={() => { setPartsFilter({ cat: 'all', brand: '' }); router.dismissTo ? router.dismissTo('/parts') : router.replace('/parts'); }} />
+          ) : <Text style={[s.hint, { textAlign: 'center' }]}>{t('noPartsYet')}</Text>}
+          <Press onPress={restart} style={{ marginTop: 16, padding: 8 }}><Text style={head(14, C.red, 1)}>{t('startAgain')}</Text></Press>
+          <Press onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ padding: 8 }}><Text style={{ color: C.sub, fontSize: 13.5 }}>{t('done')}</Text></Press>
+        </ScrollView>
+      ) : null}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
+  cb: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  bars: { flex: 1, flexDirection: 'row', gap: 5 },
+  bar: { flex: 1, height: 5, backgroundColor: C.line, transform: [{ skewX: '-20deg' }] },
+  hint: { fontSize: 13.5, color: C.sub, marginTop: 6, lineHeight: 19 },
+  grid: { marginTop: 18, gap: 10 },
+  grid2: { flexDirection: 'row', flexWrap: 'wrap' },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 16 },
+  opt2: { width: '48.5%', minHeight: 78 },
+  sub: { fontSize: 12.5, color: C.sub, marginTop: 3 },
+});

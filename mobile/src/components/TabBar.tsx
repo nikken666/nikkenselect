@@ -11,11 +11,12 @@ const ICON: Record<string, string> = { index: 'home', parts: 'grid', garage: 'ca
 const LABEL: Record<string, 'tHome' | 'tParts' | 'tGarage' | 'tCart' | 'tMe'> = { index: 'tHome', parts: 'tParts', garage: 'tGarage', cart: 'tCart', me: 'tMe' };
 
 export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
-  const { t, cart } = useApp();
+  const { t, cart, biz } = useApp();
   const count = cart.reduce((a, l) => a + l.qty, 0);
   return (
     <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
       {state.routes.map((route, i) => {
+        if (biz && route.name === 'garage') return null;
         const focused = i === state.index;
         const onPress = () => {
           const ev = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
