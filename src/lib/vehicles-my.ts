@@ -51,7 +51,7 @@ const V: Record<string, [string, string][]> = {
 export const MAKE_ORDER = Object.keys(V);
 export const VEHICLE_ORDER_SQL = `array_position(ARRAY[${MAKE_ORDER.map(m => `'${m}'`).join(',')}]::text[], make) NULLS LAST, make, model, years, cc, engine`;
 
-type Car = { make: string; model: string; gen: string; from: number; to: number | null; engines: { l: string; cc: number; code?: string; fuel: string; turbo: boolean }[] };
+type Car = { make: string; model: string; gen: string; verified?: boolean; from: number; to: number | null; engines: { l: string; cc: number; code?: string; fuel: string; turbo: boolean }[] };
 const CARS = CARS_JSON as Car[];
 
 const engineLabel = (e: Car['engines'][number]) =>
@@ -64,7 +64,11 @@ export async function ensureMalaysianCars(db: DB) {
   if (!CARS.length) return; // the checked list is not in yet
   const [done] = await db.query("SELECT 1 FROM settings WHERE key='cars_my_v2'");
   if (done) return;
-  const rows = CARS.flatMap(c => c.engines.map(e => [c.make, c.model, `${c.from}–${c.to ?? ''}`, c.gen || '', engineLabel(e), e.cc || 0] as const));
+  // two engines of the same size in one generation (e.g. 1KR-DE2 and 1KR-VE) are told apart by the engine code
+  const rows = CARS.flatMap(c => c.engines.map(e => {
+    const same = c.engines.filter(x => engineLabel(x) === engineLabel(e)).length > 1;
+    return [c.make, c.model, `${c.from}–${c.to ?? ''}`, c.gen || '', engineLabel(e) + (same && e.code ? ` ${e.code}` : ''), e.cc || 0] as const;
+  }));
   await db.query(`INSERT INTO vehicles (make, model, years, gen, engine, cc, sort)
     SELECT * , 100 FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::int[]) ON CONFLICT DO NOTHING`,
     [0, 1, 2, 3, 4, 5].map(i => rows.map(r => r[i])));
