@@ -93,6 +93,8 @@ export async function ensureMalaysianCars(db: DB) {
  *  Parts ticked for an engine move to every gearbox of that engine. Three statements, so a cold start stays quick. */
 export async function ensureGearboxes(db: DB) {
   if (!CARS.some(c => c.engines.some(e => e.trans?.length))) return;
+  // an early label of the 2025 Saga, renamed to MC3
+  await db.query(`DELETE FROM vehicles v WHERE v.gen = 'MC3 (2026, ''new gen'')' AND NOT EXISTS (SELECT 1 FROM fitments f WHERE f.vehicle_id = v.id)`);
   const [done] = await db.query("SELECT 1 FROM settings WHERE key='cars_my_v3'");
   if (done) return;
   const rows = CARS.flatMap(c => c.engines.flatMap(e => {
