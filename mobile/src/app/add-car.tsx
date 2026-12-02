@@ -1,7 +1,7 @@
 // "Add your car" as a short quiz: one question per screen (make → model → years → engine → gearbox).
 // A question with only one possible answer is answered automatically. The last screen shows the car and its parts.
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ProductCard } from '../components/ProductCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +12,7 @@ import { C, head, jp, sk } from '../lib/theme';
 import { JP } from '../lib/jp';
 import { Icon } from '../components/Icon';
 import { CarArt, Hanko } from '../components/Brand';
-import { Press, SkewButton, tap, thud } from '../components/UI';
+import { Press, tap, thud } from '../components/UI';
 import { NeedsCatalog } from '../components/Screen';
 
 type Step = 'make' | 'model' | 'year' | 'gen' | 'engine' | 'trans';
@@ -63,6 +63,8 @@ function Quiz() {
     setAuto(a => Object.fromEntries(Object.entries(a).filter(([st]) => keep(st as Step, STEPS.indexOf(st as Step)))) as any);
   };
   const restart = () => { tap(); setPicks({}); setAuto({}); };
+  const close = () => { tap(); router.canGoBack() ? router.back() : router.replace('/'); };
+  const wa = (catalog!.whatsapp || '').replace(/\D/g, '');
 
   const Q: Record<Step, [string, string]> = {
     make: [t('qMake'), ''], model: [t('qModel'), ''], year: [t('qYear'), t('qYearSub')], gen: [t('qGen'), t('qGenSub')], engine: [t('qEngine'), t('qEngineSub')], trans: [t('qGearbox'), t('qGearboxSub')],
@@ -131,11 +133,18 @@ function Quiz() {
             <View style={{ alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
               {fitCount ? catalog!.products.filter(p => p.vehicles.includes(car.id)).map(p => <ProductCard key={p.id} p={p} width={165} />) : <Text style={[s.hint, { textAlign: 'center' }]}>{t('noPartsYet')}</Text>}
             </View>
-          ) : fitCount ? (
-            <SkewButton label={t('seeParts', { n: fitCount })} width={300} onPress={() => { setPartsFilter({ cat: 'all', brand: '' }); router.dismissTo ? router.dismissTo('/parts') : router.replace('/parts'); }} />
-          ) : <Text style={[s.hint, { textAlign: 'center' }]}>{t('noPartsYet')}</Text>}
-          <Press onPress={restart} style={{ marginTop: 16, padding: 12 }}><Text style={head(14, C.red, 1)}>{t('startAgain')}</Text></Press>
-          <Press onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ padding: 8 }}><Text style={{ color: C.sub, fontSize: 13.5 }}>{t('done')}</Text></Press>
+          ) : fitCount ? null : (
+            <Text style={[s.hint, { textAlign: 'center', maxWidth: 420 }]}>
+              {t('noPartsYet')}{wa ? <Text style={{ color: C.red }} onPress={() => Linking.openURL(`https://wa.me/${wa}?text=${encodeURIComponent(`${car.make} ${carName(car)} ${picks.year || ''}`)}`)}>{'  '}WhatsApp ›</Text> : null}
+            </Text>
+          )}
+          {/* one prominent action (the most likely one), one secondary of the same size: buttons.md › Style */}
+          <View style={s.actions}>
+            {!lookup && fitCount
+              ? <Press onPress={() => { tap(); setPartsFilter({ cat: 'all', brand: '' }); router.dismissTo ? router.dismissTo('/parts') : router.replace('/parts'); }} style={[s.btn, s.btnMain]} accessibilityRole="button"><Text style={s.btnMainT}>{t('seeParts', { n: fitCount })}</Text></Press>
+              : <Press onPress={close} style={[s.btn, s.btnMain]} accessibilityRole="button"><Text style={s.btnMainT}>{t('done')}</Text></Press>}
+            <Press onPress={restart} style={[s.btn, s.btnSub]} accessibilityRole="button"><Text style={s.btnSubT}>{t('startAgain')}</Text></Press>
+          </View>
         </ScrollView>
       ) : null}
     </View>
@@ -154,4 +163,10 @@ const s = StyleSheet.create({
   opt2: { width: '48.5%', minHeight: 78 },
   opt3: { width: '31%', minHeight: 60, justifyContent: 'center', paddingHorizontal: 12 },
   sub: { fontSize: 12.5, color: C.sub, marginTop: 3 },
+  actions: { alignSelf: 'stretch', alignItems: 'center', gap: 10, marginTop: 22 },
+  btn: { width: '100%', maxWidth: 420, height: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  btnMain: { backgroundColor: C.red },
+  btnMainT: { color: '#fff', fontSize: 17, fontWeight: '600' },
+  btnSub: { backgroundColor: C.line },
+  btnSubT: { color: C.ink, fontSize: 17, fontWeight: '600' },
 });
