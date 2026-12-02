@@ -18,7 +18,7 @@ export default function Home() {
 }
 
 function HomeInner() {
-  const { catalog, t, lang, carId, fitsCar, setPartsFilter, reload, orders, biz } = useApp();
+  const { catalog, t, lang, carId, carYear, fitsCar, setPartsFilter, reload, orders, biz } = useApp();
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = React.useState(false);
   const c = catalog!;
@@ -74,7 +74,7 @@ function HomeInner() {
         <Text style={[head(11.5, C.sub, 1.4)]}>{t('myGarage')}  <Text style={jp(10)}>{JP.garage}</Text></Text>
         {car ? <>
           <Text style={[head(24), { marginTop: 6 }]} numberOfLines={1}>{car.make} {carName(car)}</Text>
-          <Text style={{ fontSize: 12, color: C.sub, marginTop: 2 }}>{carSpec(car)}</Text>
+          <Text style={{ fontSize: 12, color: C.sub, marginTop: 2 }}>{[carYear, carSpec(car)].filter(Boolean).join(' · ')}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 7 }}>
             <Icon name="check" size={13} color={C.red} stroke={2.6} /><Text style={head(13, C.red, 1)}>{t('partsFit', { n: fitting.length })}</Text>
           </View>

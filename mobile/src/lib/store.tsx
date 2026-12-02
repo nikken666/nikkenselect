@@ -12,7 +12,7 @@ export type Contact = { name: string; phone: string; email: string; address: str
 type Ctx = {
   ready: boolean; lang: Lang; setLang: (l: Lang) => void; t: (k: Key, v?: Record<string, string | number>) => string;
   catalog: Catalog | null; loadError: boolean; reload: () => Promise<void>;
-  carId: number | null; setCarId: (id: number | null) => void;
+  carId: number | null; setCarId: (id: number | null, year?: number | null) => void; carYear: number | null;
   cart: Line[]; addLine: (l: Line) => void; setQty: (i: number, qty: number) => void; removeLine: (i: number) => void; clearCart: () => void;
   orders: SavedOrder[]; saveOrder: (o: SavedOrder) => void;
   token: string | null; setToken: (t: string | null) => void;
@@ -37,6 +37,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [carId, setCarIdS] = useState<number | null>(null);
+  const [carYear, setCarYear] = useState<number | null>(null);
   const [cart, setCart] = useState<Line[]>([]);
   const [orders, setOrders] = useState<SavedOrder[]>([]);
   const [token, setTokenS] = useState<string | null>(null);
@@ -54,10 +55,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const [l, car, ct, os, tk, cn, cached] = await Promise.all([
-        load<Lang | null>('lang', null), load<number | null>('car', null), load<Line[]>('cart', []), load<SavedOrder[]>('orders', []),
+      const [l, car, cy, ct, os, tk, cn, cached] = await Promise.all([
+        load<Lang | null>('lang', null), load<number | null>('car', null), load<number | null>('carYear', null), load<Line[]>('cart', []), load<SavedOrder[]>('orders', []),
         load<string | null>('token', null), load<Contact | null>('contact', null), load<Catalog | null>('catalog', null)]);
-      setLangS(l || deviceLang()); setCarIdS(car); setCart(ct); setOrders(os); setTokenS(tk); tokenRef.current = tk;
+      setLangS(l || deviceLang()); setCarIdS(car); setCarYear(cy); setCart(ct); setOrders(os); setTokenS(tk); tokenRef.current = tk;
       if (cn) setContactS(cn);
       if (cached) setCatalog(cached);
       setReady(true);
@@ -72,10 +73,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const myCar = biz ? null : carId;
     const car = catalog?.vehicles.find(v => v.id === myCar);
     return {
-      ready, lang, catalog, loadError, reload, carId: myCar, biz, cart, orders, token, contact, partsFilter, setPartsFilter, pushToken, setPushToken,
+      ready, lang, catalog, loadError, reload, carId: myCar, carYear: myCar ? carYear : null, biz, cart, orders, token, contact, partsFilter, setPartsFilter, pushToken, setPushToken,
       setLang: l => { setLangS(l); save('lang', l); },
       t: (k, v) => (v ? fill(dict[k], v) : dict[k]),
-      setCarId: id => { setCarIdS(id); save('car', id); },
+      setCarId: (id, year = null) => { setCarIdS(id); save('car', id); setCarYear(year); save('carYear', year); },
       addLine: l => setCart(c => { const i = c.findIndex(x => x.id === l.id && x.side === l.side); const n = i >= 0 ? c.map((x, j) => j === i ? { ...x, qty: Math.min(999, x.qty + l.qty) } : x) : [...c, l]; save('cart', n); return n; }),
       setQty: (i, qty) => setCart(c => { const n = c.map((x, j) => j === i ? { ...x, qty: Math.max(1, Math.min(999, qty)) } : x); save('cart', n); return n; }),
       removeLine: i => setCart(c => { const n = c.filter((_, j) => j !== i); save('cart', n); return n; }),
@@ -87,7 +88,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       fitsCar: p => !myCar || p.vehicles.includes(myCar),
       carLabel: car ? `${car.make} ${car.model}${car.engine ? ` ${car.engine}` : ''}${car.trans ? ` ${car.trans}` : ''}` : '',
     };
-  }, [ready, lang, catalog, loadError, reload, carId, cart, orders, token, contact, partsFilter, pushToken]);
+  }, [ready, lang, catalog, loadError, reload, carId, carYear, cart, orders, token, contact, partsFilter, pushToken]);
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

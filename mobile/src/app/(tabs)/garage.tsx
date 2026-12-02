@@ -16,7 +16,7 @@ export default function Garage() {
 }
 
 function GarageInner() {
-  const { catalog, t, carId, setCarId, fitsCar, setPartsFilter, biz } = useApp();
+  const { catalog, t, carId, carYear, setCarId, fitsCar, setPartsFilter, biz } = useApp();
   const insets = useSafeAreaInsets();
   const c = catalog!;
   if (biz) return <Redirect href="/" />;
@@ -29,7 +29,7 @@ function GarageInner() {
         {car ? <>
           <Text style={head(12, C.sub, 1.4)}>{car.make}</Text>
           <Text style={[head(32), { marginTop: 4, width: '78%' }]}>{carName(car)}</Text>
-          <Text style={{ fontSize: 13, color: C.sub, marginTop: 2 }}>{carSpec(car)}</Text>
+          <Text style={{ fontSize: 13, color: C.sub, marginTop: 2 }}>{[carYear, carSpec(car)].filter(Boolean).join(' · ')}</Text>
           <View style={{ alignItems: 'center', marginTop: 14 }}><CarArt width={250} /></View>
           <View style={{ position: 'absolute', right: 18, top: 16 }}><Hanko size={58} /></View>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16 }}>
