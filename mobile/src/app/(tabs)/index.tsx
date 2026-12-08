@@ -1,4 +1,5 @@
 import React from 'react';
+import { CAR_PICKER } from '../../lib/features';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
@@ -70,7 +71,7 @@ function HomeInner() {
         ))}
       </ScrollView>
 
-      {biz ? null : <Press onPress={() => router.push(car ? '/garage' : '/add-car')} style={s.garage}>
+      {biz || !CAR_PICKER ? null : <Press onPress={() => router.push(car ? '/garage' : '/add-car')} style={s.garage}>
         <Text style={[head(11.5, C.sub, 1.4)]}>{t('myGarage')}  <Text style={jp(10)}>{JP.garage}</Text></Text>
         {car ? <>
           <Text style={[head(24), { marginTop: 6 }]} numberOfLines={1}>{car.make} {carName(car)}</Text>

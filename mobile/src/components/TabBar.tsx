@@ -1,5 +1,6 @@
 // Tab bar: A's translucent white bar, B's slanted red indicator and italic labels.
 import React from 'react';
+import { CAR_PICKER } from '../lib/features';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useApp } from '../lib/store';
@@ -16,6 +17,7 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
   return (
     <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
       {state.routes.map((route, i) => {
+        if (route.name === 'garage' && !biz && !CAR_PICKER) return null; // no car picker for customers for now
         const focused = i === state.index;
         const onPress = () => {
           const ev = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });

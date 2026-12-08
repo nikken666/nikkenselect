@@ -2,7 +2,8 @@
 // A question with only one possible answer is answered automatically. The last screen shows the car and its parts.
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { CAR_PICKER } from '../lib/features';
 import { ProductCard } from '../components/ProductCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../lib/store';
@@ -24,6 +25,8 @@ const keyOf = (v: Vehicle, st: Step) =>
   st === 'year' ? '' : st === 'make' ? v.make : st === 'model' ? v.model : st === 'gen' ? `${v.years}|${v.gen || ''}` : st === 'engine' ? `${v.engine || ''}|${v.cc || 0}` : v.trans || '';
 
 export default function AddCar() {
+  const lookup = useLocalSearchParams<{ mode?: string }>().mode === 'lookup';
+  if (!lookup && !CAR_PICKER) return <Redirect href="/" />; // customers: car picker switched off for now
   return <NeedsCatalog><Quiz /></NeedsCatalog>;
 }
 

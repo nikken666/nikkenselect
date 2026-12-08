@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
+import { CAR_PICKER } from '../../lib/features';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../lib/store';
 import { C, head, jp } from '../../lib/theme';
@@ -19,6 +20,7 @@ function GarageInner() {
   const { catalog, t, carId, carYear, setCarId, fitsCar, setPartsFilter, biz } = useApp();
   const insets = useSafeAreaInsets();
   const c = catalog!;
+  if (!biz && !CAR_PICKER) return <Redirect href="/" />;
   if (biz) return (
     <ScrollView contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 28 }}>
       <View style={s.title}><Text style={head(38)}>{t('tCars')}</Text></View>

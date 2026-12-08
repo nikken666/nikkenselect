@@ -1,5 +1,6 @@
 // App state: language, the customer's car, cart, saved orders, trade login and the catalogue (cached for a fast start).
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { CAR_PICKER } from './features';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
 import { call, Catalog, Product } from './api';
@@ -70,7 +71,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const dict = DICT[lang];
     // workshops and parts shops work on many cars: no "my car" for them, product pages list every car instead
     const biz = !!catalog?.account && catalog.account.kind !== 'retail';
-    const myCar = biz ? null : carId;
+    const myCar = biz || !CAR_PICKER ? null : carId;
     const car = catalog?.vehicles.find(v => v.id === myCar);
     return {
       ready, lang, catalog, loadError, reload, carId: myCar, carYear: myCar ? carYear : null, biz, cart, orders, token, contact, partsFilter, setPartsFilter, pushToken, setPushToken,
