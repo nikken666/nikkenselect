@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   return json({
     ...d, trade: pr.level !== 'retail', level: pr.level, states: STATES, bankDetails: s.bank_details || '',
     products: d.products.map(p => ({ ...p, image_url: absolute(base, p.image_url) })),
-    pickups: d.pickups.map(p => ({ ...p, ...mapLinks(p) })), duitnow: !!s.duitnow_qr,
+    pickups: d.pickups.map(p => ({ ...p, ...mapLinks(p) })), banners: d.banners.map(b => ({ ...b, image_url: absolute(base, b.image_url) })), duitnow: !!s.duitnow_qr,
     account: c && c.status !== 'deleted' ? accountJson(c) : null,
     membership: { member: pr.member, points: pr.points, tier: pr.tier, next: pr.next, pct: pr.pct, tiers, kinds: rules.kinds, perRm: rules.perRm, months: rules.months },
   });

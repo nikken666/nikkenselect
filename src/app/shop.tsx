@@ -1,12 +1,12 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { mapLinks } from '@/lib/maps';
 import { DICT, type Lang, type Key } from '@/lib/i18n';
 
 type P = { id: number; sku: string; brand: string; category: string; line: string; name_en: string; name_zh: string; name_ms: string; features_en: string; features_zh: string; features_ms: string; image_url: string; price: number; retail_price: number; sided: boolean; stock: number; warranty: string; vehicles: number[] };
 type Data = {
   products: P[]; vehicles: { id: number; make: string; model: string; years: string; gen?: string; engine?: string; cc?: number; trans?: string }[]; brands: string[];
-  categories: { key: string; name_en: string; name_zh: string; name_ms: string }[]; pickups: { id: number; name: string; address: string; hours: string; lat?: number | null; lng?: number | null }[];
+  categories: { key: string; name_en: string; name_zh: string; name_ms: string }[]; pickups: { id: number; name: string; address: string; hours: string; lat?: number | null; lng?: number | null }[]; banners?: { id: number; image_url: string; link: string; title: string }[];
   shipping: { peninsular: number; east: number; freeOver: number }; whatsapp: string; notice: string; onlinePayment: boolean; onlineFee: { pct: number; fixed: number };
 };
 type Acct = { company: string; status: string; name: string; phone: string; email: string; address: string; state: string } | null;
@@ -20,6 +20,9 @@ const ls = {
 };
 const vSpec = (v: { years: string; gen?: string; cc?: number }) => [v.gen, v.years, v.cc ? `${v.cc}cc` : ''].filter(Boolean).join(' · ');
 const vLabel = (v: { make: string; model: string; years: string; gen?: string; engine?: string; cc?: number; trans?: string }) => `${v.make} ${v.model}${v.engine ? ` ${v.engine}` : ''}${v.trans ? ` ${v.trans}` : ''}${vSpec(v) ? ` (${vSpec(v)})` : ''}`;
+
+/** Car picker for customers: off for now (same as the app); each product still lists the cars it fits. */
+const CAR_PICKER = false;
 
 export default function Shop({ data, states, account, trade }: { data: Data; states: string[]; account: Acct; trade: boolean }) {
   const [lang, setLang] = useState<Lang>('en');
@@ -46,8 +49,8 @@ export default function Shop({ data, states, account, trade }: { data: Data; sta
   useEffect(() => { if (loaded) { ls.set('lang', lang); ls.set('car', car); ls.set('cart', cart); } document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang; }, [lang, car, cart, loaded]);
   useEffect(() => { if (!toast) return; const h = setTimeout(() => setToast(''), 1600); return () => clearTimeout(h); }, [toast]);
 
-  const fits = (p: P) => !car || p.vehicles.includes(car);
-  const carObj = data.vehicles.find(v => v.id === car);
+  const fits = (p: P) => !CAR_PICKER || !car || p.vehicles.includes(car);
+  const carObj = CAR_PICKER ? data.vehicles.find(v => v.id === car) : undefined;
   const count = cart.reduce((a, l) => a + l.q, 0);
   const go = (x: typeof tab) => { setTab(x); setOpen(null); window.scrollTo(0, 0); };
 
@@ -80,9 +83,17 @@ export default function Shop({ data, states, account, trade }: { data: Data; sta
   const shopView = () => {
     const list = data.products.filter(p => (!fb || p.brand === fb) && (fc === 'all' || p.category === fc)).sort((a, b) => +fits(b) - +fits(a));
     return (<div className="wrap">
+      {data.banners?.length ? <div className="banners" aria-label="NIKKEN products">{data.banners.map(b => {
+        const [kind, v] = [b.link.split(':')[0], b.link.slice(b.link.indexOf(':') + 1)];
+        const onClick = (e: React.MouseEvent) => {
+          if (kind === 'cat') { e.preventDefault(); setFc(v); document.getElementById('plist')?.scrollIntoView({ behavior: 'smooth' }); }
+          else if (kind === 'product') { e.preventDefault(); const p = data.products.find(x => x.sku === v); if (p) setOpen(p); }
+        };
+        return <a key={b.id} href={/^https:/.test(b.link) ? b.link : '#'} onClick={onClick} target={/^https:/.test(b.link) ? '_blank' : undefined} rel="noopener"><img src={b.image_url} alt={b.title || 'NIKKEN'} /></a>;
+      })}</div> : null}
       <section className="section"><span className="eyebrow">Nikken Select · 日研优选</span><h1>{t('hello')}</h1><p className="muted" style={{ margin: 0 }}>{t('helloSub')}</p></section>
-      {Finder()}
-      <section className="section">
+      {CAR_PICKER ? Finder() : null}
+      <section className="section" id="plist">
         <div className="mode"><h2 style={{ flex: 1 }}>{t('all')}</h2><span className={'pill ' + (trade ? 'trade' : 'retail')}>{trade ? t('trade') : t('retail')}</span></div>
         {data.brands.length > 1 && <div className="chips"><button aria-pressed={!fb} onClick={() => setFb('')}>{t('allB')}</button>{data.brands.map(b => <button key={b} aria-pressed={fb === b} onClick={() => setFb(b)}>{b}</button>)}</div>}
         {data.categories.length > 1 && <div className="chips"><button aria-pressed={fc === 'all'} onClick={() => setFc('all')}>{t('c_all')}</button>{data.categories.map(c => <button key={c.key} aria-pressed={fc === c.key} onClick={() => setFc(c.key)}>{cn(c)}</button>)}</div>}
@@ -117,7 +128,7 @@ export default function Shop({ data, states, account, trade }: { data: Data; sta
       </div>}
     </main>
     <nav className="tabs"><div className="wrap">
-      {([['shop', 'tShop', 'M4 7h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7Z M9 7V6a3 3 0 0 1 6 0v1'], ['car', 'tCar', 'M3 15v-3l2-5h14l2 5v3 M3 15h18v3H3z'], ['cart', 'tCart', 'M2 3h3l2.5 12.5h11.5L21 7H6'], ['acct', 'tAcct', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6']] as const).map(([k, l, d]) =>
+      {([['shop', 'tShop', 'M4 7h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7Z M9 7V6a3 3 0 0 1 6 0v1'], ['car', 'tCar', 'M3 15v-3l2-5h14l2 5v3 M3 15h18v3H3z'], ['cart', 'tCart', 'M2 3h3l2.5 12.5h11.5L21 7H6'], ['acct', 'tAcct', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6']] as const).filter(([k]) => CAR_PICKER || k !== 'car').map(([k, l, d]) =>
         <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
           <span>{t(l)}</span>{k === 'cart' && count > 0 && <span className="count">{count}</span>}

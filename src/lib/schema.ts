@@ -75,4 +75,8 @@ CREATE TABLE IF NOT EXISTS tiers (
 INSERT INTO tiers (name, mark, min_points, discount_pct, sort) SELECT * FROM (VALUES ('Member', '', 0, 0::real, 0), ('Bronze', '梅', 5000, 2::real, 1), ('Silver', '竹', 20000, 4::real, 2), ('Gold', '松', 50000, 6::real, 3)) AS t(name, mark, min_points, discount_pct, sort) WHERE NOT EXISTS (SELECT 1 FROM tiers);
 INSERT INTO settings (key, value) VALUES ('tier_kinds', 'workshop,shop'), ('points_per_rm', '1'), ('points_months', '0') ON CONFLICT (key) DO NOTHING;
 INSERT INTO settings (key, value) VALUES ('online_fee_pct', '3'), ('online_fee_fixed', '200') ON CONFLICT (key) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS banners (
+  id SERIAL PRIMARY KEY, image_url TEXT NOT NULL, link TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', sort INT NOT NULL DEFAULT 0, active BOOLEAN NOT NULL DEFAULT TRUE
+);
 `;

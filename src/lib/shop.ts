@@ -37,18 +37,19 @@ export async function catalogue(pr: Pricing = RETAIL): Promise<Product[]> {
 }
 
 export async function shopData(pr: Pricing = RETAIL) {
-  const [products, vehicles, brands, categories, pickups, settings] = await Promise.all([
+  const [products, vehicles, brands, categories, pickups, settings, banners] = await Promise.all([
     catalogue(pr),
     q<{ id: number; make: string; model: string; years: string; gen: string; engine: string; cc: number; trans: string }>(`SELECT id, make, model, years, gen, engine, cc, trans FROM vehicles ORDER BY ${VEHICLE_ORDER_SQL}`),
     q<{ name: string }>('SELECT name FROM brands WHERE active ORDER BY sort, name'),
     q<{ key: string; name_en: string; name_zh: string; name_ms: string }>('SELECT key, name_en, name_zh, name_ms FROM categories ORDER BY sort'),
     q<{ id: number; name: string; address: string; hours: string; lat: number | null; lng: number | null }>('SELECT id, name, address, hours, lat, lng FROM pickup_points WHERE active ORDER BY sort, id'),
     getSettings(),
+    q<{ id: number; image_url: string; link: string; title: string }>('SELECT id, image_url, link, title FROM banners WHERE active ORDER BY sort, id'),
   ]);
   const usedCats = new Set(products.map(p => p.category));
   return {
     products, vehicles, brands: brands.map(b => b.name).filter(b => products.some(p => p.brand === b)),
-    categories: categories.filter(c => usedCats.has(c.key)), pickups,
+    categories: categories.filter(c => usedCats.has(c.key)), pickups, banners,
     shipping: { peninsular: +settings.ship_peninsular || 0, east: +settings.ship_east || 0, freeOver: +settings.free_ship_over || 0 },
     whatsapp: settings.whatsapp || '', notice: settings.notice || '', onlinePayment: stripeEnabled(),
     onlineFee: { pct: +settings.online_fee_pct || 0, fixed: +settings.online_fee_fixed || 0 },

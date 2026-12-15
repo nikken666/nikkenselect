@@ -1,5 +1,6 @@
 import React from 'react';
 import { CAR_PICKER } from '../../lib/features';
+import { Banners } from '../../components/Banners';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
@@ -48,8 +49,8 @@ function HomeInner() {
 
       {c.notice ? <Text style={s.notice}>{c.notice}</Text> : null}
 
-      {hero ? (
-        <Press onPress={() => router.push(`/product/${hero.id}`)} style={s.banner}>
+      <Banners banners={c.banners || []} first={hero ? (
+        <Press onPress={() => router.push(`/product/${hero.id}`)} style={[s.banner, { flex: 1, marginHorizontal: 0, marginTop: 0 }]}>
           <Stripes style={{ right: -40, top: -30 }} height={230} />
           <Image source={{ uri: hero.image_url }} style={s.bimg} contentFit="contain" />
           <Vertical columns={JP.tagline} size={18} style={{ position: 'absolute', left: 16, top: 16 }} />
@@ -59,7 +60,7 @@ function HomeInner() {
             <SkewButton slant label={t('shopNow')} color={C.ink} height={32} width={124} style={{ marginTop: 12, marginLeft: -3 }} onPress={() => router.push(`/product/${hero.id}`)} />
           </View>
         </Press>
-      ) : null}
+      ) : undefined} />
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingTop: 16 }}>
         {c.categories.map(k => (

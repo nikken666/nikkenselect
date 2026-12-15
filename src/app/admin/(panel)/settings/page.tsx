@@ -1,12 +1,14 @@
 import { q } from '@/lib/db';
 import { getSettings } from '@/lib/shop';
 import { stripeEnabled } from '@/lib/stripe';
-import { saveSettings, savePickup, saveDuitNow } from '../../actions';
+import { saveSettings, savePickup, saveDuitNow, addBanner, saveBanner, deleteBanner } from '../../actions';
 import { mapLinks } from '@/lib/maps';
 
 export default async function Settings({ searchParams }: { searchParams: { saved?: string; e?: string } }) {
   const s = await getSettings();
   const pickups = await q<any>('SELECT * FROM pickup_points ORDER BY sort, id');
+  const banners = await q<any>('SELECT * FROM banners ORDER BY sort, id');
+  const cats = await q<any>('SELECT key, name_en FROM categories ORDER BY sort');
   const rmv = (k: string) => ((+s[k] || 0) / 100).toFixed(2);
   const env = [
     ['Online payment (Stripe)', stripeEnabled()], ['Order emails (Resend)', !!(process.env.RESEND_API_KEY && process.env.NOTIFY_EMAIL)],
@@ -40,6 +42,28 @@ export default async function Settings({ searchParams }: { searchParams: { saved
       <div className="form2"><div><label className="lab" htmlFor="dq">QR image</label><input type="file" id="dq" name="qr" accept="image/png,image/jpeg,image/webp" /></div>
         <div><label className="lab" htmlFor="dn">Account name shown under the QR</label><input type="text" id="dn" name="duitnow_name" defaultValue={s.duitnow_name} placeholder="NIKKEN MARKETING SDN BHD" /></div></div>
       <div className="row-actions">{s.duitnow_qr ? <label style={{ display: 'flex', gap: 6 }}><input type="checkbox" name="remove" /> Remove the QR</label> : null}<button className="btn sm">Save QR</button></div></form>
+    <h2 id="banners">Home banners 首页横幅</h2>
+    <p className="note" style={{ margin: 0 }}>Shown at the top of the app and the website, in this order. Best size 1920 × 1080 (16:9), JPG or PNG under 4 MB. Link: <code>cat:{cats.map((c: any) => c.key).join(' / cat:')}</code>, <code>product:SKU</code> (for example product:NK-DS) or a full https:// address.</p>
+    {searchParams.e === 'banner' ? <p className="err">The banner must be a PNG, JPG or WebP image under 4 MB.</p> : null}
+    {banners.map((b: any) => <form key={[b.id, b.link, b.title, b.sort, b.active].join('|')} action={saveBanner} className="panelbox">
+      <input type="hidden" name="id" value={b.id} />
+      <img src={b.image_url} alt={b.title || 'Banner'} style={{ width: '100%', maxWidth: 480, aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 10, opacity: b.active ? 1 : 0.45 }} />
+      <div className="form2">
+        <div><label className="lab">Title (for staff and screen readers)</label><input type="text" name="title" defaultValue={b.title} /></div>
+        <div><label className="lab">Link</label><input type="text" name="link" defaultValue={b.link} placeholder="cat:suspension" /></div>
+        <div><label className="lab">Order</label><input type="text" inputMode="numeric" name="sort" defaultValue={b.sort} /></div>
+      </div>
+      <div className="row-actions"><label style={{ display: 'flex', gap: 6 }}><input type="checkbox" name="active" defaultChecked={b.active} /> Show</label>
+        <button className="btn sm">Save</button>
+        <button className="chipx" formAction={deleteBanner}>Delete</button></div>
+    </form>)}
+    <form action={addBanner} className="panelbox"><b>Add a banner</b>
+      <div className="form2">
+        <div><label className="lab" htmlFor="bi">Image</label><input type="file" id="bi" name="image" accept="image/png,image/jpeg,image/webp" required /></div>
+        <div><label className="lab" htmlFor="bt">Title</label><input type="text" id="bt" name="title" placeholder="NIKKEN Drive Shaft" /></div>
+        <div><label className="lab" htmlFor="bl">Link</label><input type="text" id="bl" name="link" placeholder="cat:drivetrain" /></div>
+      </div>
+      <button className="btn sm" style={{ alignSelf: 'flex-start' }}>Add banner</button></form>
     <h2>Pickup points 取货地点</h2>
     {searchParams.e === 'loc' ? <p className="err">Map location not saved: enter the two numbers from Google Maps, like 3.0238, 101.6176 (a short maps.app.goo.gl link has no location in it).</p> : null}
     {pickups.map(p => <Pick key={[p.id, p.name, p.address, p.hours, p.active, p.lat, p.lng].join('|')} p={p} />)}

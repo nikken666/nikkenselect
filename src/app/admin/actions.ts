@@ -218,3 +218,24 @@ export async function markPaid(fd: FormData) {
   if (before && before.pay_status !== 'paid') { const o = await getOrder('id', id); if (o?.push_token) await pushOrderUpdate(o, 'paid'); }
   revalidatePath('/admin'); redirect(`/admin/orders/${id}?saved=1`);
 }
+
+/** Home banners (app and website). Link: "cat:<category key>", "product:<SKU>" or a full https:// address. */
+const cleanLink = (v: string) => (/^(cat|product):[\w-]+$|^https:\/\/\S+$/i.test(v) ? v : '');
+export async function addBanner(fd: FormData) {
+  await guard();
+  let url = '';
+  try { url = await saveUpload(fd.get('image') as File | null, 'settings', { maxBytes: 4_000_000, types: IMAGE_TYPES }); }
+  catch { redirect('/admin/settings?e=banner#banners'); }
+  await q('INSERT INTO banners (image_url, link, title, sort) VALUES ($1,$2,$3,(SELECT COALESCE(max(sort),0)+1 FROM banners))', [url, cleanLink(s(fd, 'link')), s(fd, 'title')]);
+  revalidatePath('/'); redirect('/admin/settings?saved=1#banners');
+}
+export async function saveBanner(fd: FormData) {
+  await guard();
+  await q('UPDATE banners SET link=$1, title=$2, sort=$3, active=$4 WHERE id=$5', [cleanLink(s(fd, 'link')), s(fd, 'title'), parseInt(s(fd, 'sort')) || 0, fd.get('active') === 'on', +s(fd, 'id')]);
+  revalidatePath('/'); redirect('/admin/settings?saved=1#banners');
+}
+export async function deleteBanner(fd: FormData) {
+  await guard();
+  await q('DELETE FROM banners WHERE id=$1', [+s(fd, 'id')]);
+  revalidatePath('/'); redirect('/admin/settings?saved=1#banners');
+}

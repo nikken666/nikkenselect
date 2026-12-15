@@ -16,11 +16,12 @@ export type Vehicle = { id: number; make: string; model: string; years: string; 
 export const carName = (v: Vehicle) => `${v.model}${v.engine ? ` ${v.engine}` : ''}${v.trans ? ` ${v.trans}` : ''}`;
 export const carSpec = (v: Vehicle) => [v.gen, v.years, v.cc ? `${v.cc}cc` : ''].filter(Boolean).join(' · ');
 export type Category = { key: string; name_en: string; name_zh: string; name_ms: string };
+export type Banner = { id: number; image_url: string; link: string; title: string };
 export type MapLinks = { waze: string; google: string };
 export type Pickup = MapLinks & { id: number; name: string; address: string; hours: string; lat: number | null; lng: number | null };
 export type Account = { kind: 'retail' | 'workshop' | 'shop'; company: string; status: string; name: string; phone: string; email: string; address: string; state: string };
 export type Catalog = {
-  products: Product[]; vehicles: Vehicle[]; brands: string[]; categories: Category[]; pickups: Pickup[]; states: string[];
+  products: Product[]; vehicles: Vehicle[]; brands: string[]; categories: Category[]; pickups: Pickup[]; states: string[]; banners?: Banner[];
   shipping: { peninsular: number; east: number; freeOver: number }; onlineFee: { pct: number; fixed: number };
   whatsapp: string; notice: string; onlinePayment: boolean; trade: boolean; level: 'retail' | 'workshop' | 'shop'; account: Account | null; bankDetails: string;
   membership: Membership; duitnow: boolean;

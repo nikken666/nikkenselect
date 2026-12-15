@@ -148,3 +148,7 @@ input[type=password],input[type=number],input[type=email],input[type=search]{wid
 .qr img{width:200px;height:200px;object-fit:contain}
 .maps{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .maps a{font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--surface)}
+.banners{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:12px;scrollbar-width:none}
+.banners::-webkit-scrollbar{display:none}
+.banners a{flex:0 0 100%;scroll-snap-align:start}
+.banners img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;display:block}

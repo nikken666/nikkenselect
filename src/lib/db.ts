@@ -29,6 +29,15 @@ async function open(): Promise<DB> {
   await ensureMalaysianCars(db);
   await ensureGearboxes(db);
   await syncCarList(db);
+  // the first home banners (NIKKEN product photos), added once; staff manage them in Settings → Home banners
+  const [b] = await db.query("SELECT 1 FROM settings WHERE key='banners_v1'");
+  if (!b) {
+    await db.query(`INSERT INTO banners (image_url, link, title, sort) VALUES
+      ('/banners/drive-shaft.jpg', 'cat:drivetrain', 'NIKKEN Drive Shaft', 1),
+      ('/banners/control-arm.jpg', 'cat:suspension', 'NIKKEN Control Arm', 2),
+      ('/banners/shock-absorber.jpg', 'cat:suspension', 'NIKKEN Shock Absorber', 3)`);
+    await db.query("INSERT INTO settings (key, value) VALUES ('banners_v1', '1') ON CONFLICT (key) DO NOTHING");
+  }
   return db;
 }
 
