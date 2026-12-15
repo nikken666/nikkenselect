@@ -12,12 +12,12 @@ const RED = rgb(0.808, 0.2, 0.224), INK = rgb(0.09, 0.1, 0.11), SUB = rgb(0.42, 
 const money = (sen: number) => 'RM ' + (sen / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const day = (d: string | Date) => new Date(d).toLocaleDateString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: '2-digit', month: 'short', year: 'numeric' });
 
-let cache: { reg: Uint8Array; bold: Uint8Array; logo: Uint8Array } | null = null;
+let cache: { reg: Uint8Array; logo: Uint8Array } | null = null;
 async function assets() {
   if (cache) return cache;
   const dir = path.join(process.cwd(), 'src', 'fonts');
-  const [reg, bold, logo] = await Promise.all(['NotoSansSC-Regular-gb2312.ttf', 'NotoSansSC-Bold-gb2312.ttf', 'invoice-logo.png'].map(f => readFile(path.join(dir, f))));
-  return (cache = { reg, bold, logo });
+  const [reg, logo] = await Promise.all(['NotoSansSC-Regular-gb2312.ttf', 'invoice-logo.png'].map(f => readFile(path.join(dir, f))));
+  return (cache = { reg, logo });
 }
 
 export type Seller = { name: string; reg: string; sst: string; address: string; phone: string; email: string; bank: string };
