@@ -88,7 +88,8 @@ export async function setCustomer(fd: FormData) {
 export async function saveSettings(fd: FormData) {
   await guard();
   const kv: Record<string, string> = { whatsapp: s(fd, 'whatsapp'), ship_peninsular: String(sen(s(fd, 'ship_peninsular'))), ship_east: String(sen(s(fd, 'ship_east'))),
-    free_ship_over: String(sen(s(fd, 'free_ship_over'))), online_fee_pct: String(Math.max(0, parseFloat(s(fd, 'online_fee_pct')) || 0)), online_fee_fixed: String(sen(s(fd, 'online_fee_fixed'))), bank_details: s(fd, 'bank_details'), notice: s(fd, 'notice') };
+    free_ship_over: String(sen(s(fd, 'free_ship_over'))), online_fee_pct: String(Math.max(0, parseFloat(s(fd, 'online_fee_pct')) || 0)), online_fee_fixed: String(sen(s(fd, 'online_fee_fixed'))), bank_details: s(fd, 'bank_details'), notice: s(fd, 'notice'),
+    company_name: s(fd, 'company_name'), company_reg: s(fd, 'company_reg'), company_sst: s(fd, 'company_sst'), company_address: s(fd, 'company_address'), company_phone: s(fd, 'company_phone'), company_email: s(fd, 'company_email') };
   for (const [k, v] of Object.entries(kv)) await q('INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value', [k, v]);
   revalidatePath('/'); redirect('/admin/settings?saved=1');
 }

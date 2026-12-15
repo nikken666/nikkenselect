@@ -17,6 +17,7 @@ export default async function OrderDetail({ params, searchParams }: { params: { 
   const phone = o.phone.replace(/\D/g, '').replace(/^0/, '60');
   return (<>
     <a className="link" href="/admin">← Orders</a>
+    <a className="btn sm" style={{ alignSelf: 'flex-start', textDecoration: 'none' }} href={`/api/orders/${o.no}/invoice`} target="_blank" rel="noopener">Invoice PDF ↗</a>
     <h1>{o.no}</h1>
     {searchParams.saved && <p className="paid" style={{ margin: 0 }}>Saved.</p>}
     <div className="form2">

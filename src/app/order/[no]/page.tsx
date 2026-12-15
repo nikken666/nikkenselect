@@ -8,21 +8,21 @@ import { q } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 const L = {
-  en: { placed: 'Order placed', paid: 'Paid', unpaid: 'Not paid yet', checking: 'Checking payment', sendWa: 'Send on WhatsApp', copy: 'Copy order', pickup: 'Pick up at', deliver: 'Deliver to', status: 'Status', back: 'Back to shop',
+  en: { invoice: 'Invoice (PDF)', placed: 'Order placed', paid: 'Paid', unpaid: 'Not paid yet', checking: 'Checking payment', sendWa: 'Send on WhatsApp', copy: 'Copy order', pickup: 'Pick up at', deliver: 'Deliver to', status: 'Status', back: 'Back to shop',
     payFail: 'Online payment was not completed. Message us on WhatsApp and we will help you pay another way.',
     nextPickup: 'Pay at the counter when you collect. We will let you know when your order is ready.', nextCod: 'Pay the driver in cash when your parts arrive.',
     transfer: 'Pay by bank transfer', amount: 'Transfer {amt}', ref: 'Put {no} as the payment reference.',
     qrHint: 'Scan this DuitNow QR with your bank app and enter {amt}. On your phone? Screenshot it, then in your bank app tap Scan and choose the screenshot from your photos.',
     upload: 'Upload your receipt', uploadSub: 'A screenshot or PDF from your online banking, or a photo of the deposit slip.', received: 'Receipt received. We are checking your payment.',
     choose: 'Choose receipt', replace: 'Upload a different receipt', uploading: 'Uploading…', failed: 'Upload failed. Check your connection and try again.', tooBig: 'That file is too large. Try a screenshot instead.', badType: 'Please choose a photo, screenshot or PDF.' },
-  zh: { placed: '下单成功', paid: '已付款', unpaid: '未付款', checking: '核对付款中', sendWa: '用 WhatsApp 发送', copy: '复制订单', pickup: '取货地点', deliver: '送货地址', status: '状态', back: '返回商店',
+  zh: { invoice: '发票（PDF）', placed: '下单成功', paid: '已付款', unpaid: '未付款', checking: '核对付款中', sendWa: '用 WhatsApp 发送', copy: '复制订单', pickup: '取货地点', deliver: '送货地址', status: '状态', back: '返回商店',
     payFail: '网上付款还没完成。请在 WhatsApp 联系我们，我们帮你改用其他方式付款。',
     nextPickup: '取货时在柜台付款。订单备好后我们会通知你。', nextCod: '货到时以现金付给司机。',
     transfer: '银行转账付款', amount: '转账 {amt}', ref: '付款备注请填 {no}。',
     qrHint: '用银行 App 扫描这个 DuitNow QR 并输入 {amt}。用手机浏览？先截图，再在银行 App 的「扫描 / Scan」里从相册选择截图。',
     upload: '上传付款收据', uploadSub: '网银的截图或 PDF，或存款单的照片。', received: '已收到收据，我们正在核对付款。',
     choose: '选择收据', replace: '重新上传收据', uploading: '上传中…', failed: '上传失败，请检查网络后再试。', tooBig: '文件太大，请改用截图。', badType: '请选择照片、截图或 PDF。' },
-  ms: { placed: 'Pesanan dibuat', paid: 'Dibayar', unpaid: 'Belum dibayar', checking: 'Menyemak bayaran', sendWa: 'Hantar di WhatsApp', copy: 'Salin pesanan', pickup: 'Ambil di', deliver: 'Hantar ke', status: 'Status', back: 'Kembali ke kedai',
+  ms: { invoice: 'Invois (PDF)', placed: 'Pesanan dibuat', paid: 'Dibayar', unpaid: 'Belum dibayar', checking: 'Menyemak bayaran', sendWa: 'Hantar di WhatsApp', copy: 'Salin pesanan', pickup: 'Ambil di', deliver: 'Hantar ke', status: 'Status', back: 'Kembali ke kedai',
     payFail: 'Bayaran dalam talian belum selesai. Hubungi kami di WhatsApp dan kami bantu anda bayar cara lain.',
     nextPickup: 'Bayar di kaunter semasa ambil. Kami akan maklumkan apabila pesanan anda sedia.', nextCod: 'Bayar tunai kepada pemandu apabila barang sampai.',
     transfer: 'Bayar dengan pindahan bank', amount: 'Pindahkan {amt}', ref: 'Letakkan {no} sebagai rujukan bayaran.',
@@ -68,6 +68,7 @@ export default async function OrderPage({ params, searchParams }: { params: { no
       {open && (o.payment === 'pickup' || o.payment === 'cod') && <p className="muted" style={{ margin: 0 }}>{o.payment === 'pickup' ? t.nextPickup : t.nextCod}</p>}
       {wa && <a className="btn" style={{ textAlign: 'center', textDecoration: 'none' }} href={`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener">{t.sendWa}</a>}
       <Copy text={msg} label={t.copy} />
+      <a className="btn ghost" style={{ textAlign: 'center', textDecoration: 'none' }} href={`/api/orders/${o.no}/invoice?t=${searchParams.t}`} target="_blank" rel="noopener">{t.invoice}</a>
       <a className="link" href="/">{t.back}</a>
     </section></div></main></>);
 }

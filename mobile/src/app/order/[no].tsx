@@ -4,7 +4,8 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../lib/store';
-import { call, OrderDetail } from '../../lib/api';
+import { API, call, OrderDetail } from '../../lib/api';
+import * as WebBrowser from 'expo-web-browser';
 import { C, head, jp } from '../../lib/theme';
 import { JP } from '../../lib/jp';
 import { rm } from '../../lib/format';
@@ -123,6 +124,8 @@ export default function OrderScreen() {
             {wa ? <SkewButton label={t('sendWa')} icon={<Icon name="chat" size={19} color="#fff" stroke={1.9} />} onPress={() => Linking.openURL(`https://wa.me/${wa}?text=${encodeURIComponent(o.message)}`)} /> : null}
             <SkewButton label={t('orderAgain')} color={C.ink} height={44} icon={<Icon name="bag" size={17} color="#fff" stroke={1.9} />}
               onPress={() => { const r = orderAgain(o.items.map(i => ({ product_id: i.product_id, side: i.side, qty: i.qty })), catalog!, addLine); if (r.added) router.navigate('/cart'); }} />
+            <SkewButton label={t('invoice')} color={C.ink} height={44} icon={<Icon name="receipt" size={17} color="#fff" stroke={1.9} />}
+              onPress={() => WebBrowser.openBrowserAsync(`${API}/api/orders/${encodeURIComponent(no)}/invoice?t=${encodeURIComponent(tok)}`).catch(() => {})} />
             <SkewButton label={copied ? t('copied') : t('copy')} color={C.ink} height={44} icon={<Icon name="copy" size={17} color="#fff" stroke={1.9} />}
               onPress={async () => { await Clipboard.setStringAsync(o.message).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1500); }} />
           </View>

@@ -34,6 +34,15 @@ export default async function Settings({ searchParams }: { searchParams: { saved
       <div><label className="lab" htmlFor="fs">Free delivery from (RM, 0 = never)</label><input type="text" inputMode="decimal" id="fs" name="free_ship_over" defaultValue={rmv('free_ship_over')} /></div></div>
       <div><label className="lab" htmlFor="bd">Bank transfer details (shown to customers who pay by transfer)</label><textarea id="bd" name="bank_details" defaultValue={s.bank_details} /></div>
       <div><label className="lab" htmlFor="nt">Notice bar at the top of the shop (leave empty to hide)</label><input type="text" id="nt" name="notice" defaultValue={s.notice} /></div>
+      <b style={{ marginTop: 8 }}>Invoice details 发票资料</b>
+      <div className="form2">
+        <div><label className="lab" htmlFor="cn">Company name</label><input type="text" id="cn" name="company_name" defaultValue={s.company_name || 'NIKKEN Marketing Sdn Bhd'} /></div>
+        <div><label className="lab" htmlFor="cr">Company no. (SSM)</label><input type="text" id="cr" name="company_reg" defaultValue={s.company_reg} placeholder="202301012345 (1234567-X)" /></div>
+        <div><label className="lab" htmlFor="cs">SST no. (leave empty if not registered)</label><input type="text" id="cs" name="company_sst" defaultValue={s.company_sst} /></div>
+        <div><label className="lab" htmlFor="cp">Phone on invoices</label><input type="tel" id="cp" name="company_phone" defaultValue={s.company_phone} /></div>
+        <div><label className="lab" htmlFor="ce">Email on invoices</label><input type="email" id="ce" name="company_email" defaultValue={s.company_email} /></div>
+      </div>
+      <div><label className="lab" htmlFor="ca">Company address</label><textarea id="ca" name="company_address" defaultValue={s.company_address} /></div>
       <button className="btn sm" style={{ alignSelf: 'flex-start' }}>Save</button></form>
     <form key={`${s.duitnow_qr}|${s.duitnow_name}`} action={saveDuitNow} className="panelbox"><b>DuitNow QR (bank transfer)</b>
       <span className="note">Customers who choose bank transfer see this QR and your bank details on their order, then upload their receipt. Download the QR from your business banking app.</span>
