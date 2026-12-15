@@ -1,0 +1,10 @@
+# Netlify: builds the Next.js shop, admin, API and the app's web preview (public/app).
+# Settings that must be set in Netlify → Site configuration → Environment variables:
+#   DATABASE_URL (Neon), ADMIN_PASSWORD, SESSION_SECRET, PUBLIC_URL; optional STRIPE_*, RESEND_*, TELEGRAM_*.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "20"
+  NEXT_TELEMETRY_DISABLED = "1"

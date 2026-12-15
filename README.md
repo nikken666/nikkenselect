@@ -20,14 +20,18 @@ npm run dev
 
 Open http://localhost:3100 (admin: http://localhost:3100/admin, password `admin` in development). Without `DATABASE_URL` the app uses an embedded Postgres stored in `./.pglite` and fills it with sample data on first start.
 
-## Deploy on Vercel
+## Deploy (Netlify + Neon, both with free plans)
 
-1. Import this repository as a new Vercel project.
-2. Storage → add a **Neon Postgres** database in **Singapore (AWS ap-southeast-1)** (sets `DATABASE_URL`; the server runs in Singapore too, see `vercel.json`) and a **Blob** store (sets `BLOB_READ_WRITE_TOKEN`). Blob is required: product photos, the DuitNow QR and customers' payment receipts are stored there (each file gets an unguessable link).
-3. Environment variables:
+1. **Database:** at neon.tech create a project in **Singapore (AWS ap-southeast-1)** and copy its connection string (`postgresql://…`). Tables are created on the first request.
+2. **Server:** at netlify.com → Add new site → Import from Git → this repository. `netlify.toml` sets the build; Netlify adds its Next.js runtime automatically.
+3. **Environment variables** (Netlify → Site configuration → Environment variables), then **Deploys → Trigger deploy**. Check `https://<site>/api/health`: `"database":"connected"`.
+4. **The phone app:** build it with `EXPO_PUBLIC_API_URL=https://<site>` (see `mobile/README.md`). The web preview at `/app` uses the site it is served from.
+
+Uploads (product photos, receipts, the DuitNow QR, banners) are stored in the database, so nothing else is needed. If `BLOB_READ_WRITE_TOKEN` (Vercel Blob) is set they go there instead. The same code also runs on Vercel (Pro plan for a shop; the free Hobby plan is for non-commercial use only).
 
 | Variable | Needed | What it is |
 |---|---|---|
+| `DATABASE_URL` | yes | Neon connection string |
 | `ADMIN_PASSWORD` | yes | Staff login password for `/admin` |
 | `SESSION_SECRET` | yes | Long random text used to sign logins |
 | `PUBLIC_URL` | yes | The shop address, e.g. `https://nikkenselect.my` |

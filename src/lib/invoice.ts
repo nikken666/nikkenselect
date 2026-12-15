@@ -1,5 +1,5 @@
 // Order invoice as a PDF (A4), for workshops and parts shops to keep for their accounts.
-// Chinese names print with Noto Sans SC (subset to the GB2312 characters, src/fonts). This is the shop's own
+// Chinese names print with Noto Sans SC (subset to the GB2312 characters, public/invoice). This is the shop's own
 // commercial invoice, not an LHDN MyInvois e-Invoice.
 import 'server-only';
 import { readFile } from 'fs/promises';
@@ -12,18 +12,23 @@ const RED = rgb(0.808, 0.2, 0.224), INK = rgb(0.09, 0.1, 0.11), SUB = rgb(0.42, 
 const money = (sen: number) => 'RM ' + (sen / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const day = (d: string | Date) => new Date(d).toLocaleDateString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: '2-digit', month: 'short', year: 'numeric' });
 
+// The font and logo are public files (public/invoice): read from disk where the server has them, otherwise fetched
+// from the site itself, so this works on any host (Vercel, Netlify, a VPS).
 let cache: { reg: Uint8Array; logo: Uint8Array } | null = null;
-async function assets() {
+async function assets(origin: string) {
   if (cache) return cache;
-  const dir = path.join(process.cwd(), 'src', 'fonts');
-  const [reg, logo] = await Promise.all(['NotoSansSC-Regular-gb2312.ttf', 'invoice-logo.png'].map(f => readFile(path.join(dir, f))));
+  const get = async (f: string) => {
+    try { return await readFile(path.join(process.cwd(), 'public', 'invoice', f)); }
+    catch { const r = await fetch(`${origin}/invoice/${f}`); if (!r.ok) throw new Error(`invoice asset ${f}: ${r.status}`); return new Uint8Array(await r.arrayBuffer()); }
+  };
+  const [reg, logo] = await Promise.all([get('NotoSansSC-Regular-gb2312.ttf'), get('logo.png')]);
   return (cache = { reg, logo });
 }
 
 export type Seller = { name: string; reg: string; sst: string; address: string; phone: string; email: string; bank: string };
 
-export async function invoicePdf(o: any, seller: Seller) {
-  const a = await assets();
+export async function invoicePdf(o: any, seller: Seller, origin: string) {
+  const a = await assets(origin);
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   // Latin text uses Helvetica (built in, tiny). Text with Chinese uses Noto Sans SC, embedded whole and only when needed

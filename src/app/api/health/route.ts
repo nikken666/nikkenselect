@@ -7,16 +7,16 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   let database = 'connected', detail = '';
-  if (!url && process.env.VERCEL) { database = 'not_set'; detail = 'Vercel → Storage → connect a Neon Postgres database, then redeploy'; }
+  if (!url && process.env.NODE_ENV === 'production' && (process.env.VERCEL || process.env.NETLIFY)) { database = 'not_set'; detail = 'Set DATABASE_URL to your Neon connection string, then redeploy'; }
   else {
     try { await (await getDb()).query('SELECT 1'); }
     catch (e: any) { database = 'error'; detail = String(e?.code || e?.name || 'error'); }
   }
-  const storage = !!process.env.BLOB_READ_WRITE_TOKEN;
+  const storage = process.env.BLOB_READ_WRITE_TOKEN ? 'vercel blob' : url ? 'database' : 'local folder';
   return Response.json({
     ok: database === 'connected',
     database, ...(detail ? { detail } : {}),
-    storage: storage ? 'connected' : process.env.VERCEL ? 'not_set (Vercel → Storage → connect a Blob store: photos, QR and receipts)' : 'local folder',
+    storage,
     stripe: stripeEnabled() ? 'connected' : 'not_set (online payment hidden until STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are set)',
     admin_password: process.env.ADMIN_PASSWORD ? 'set' : 'not_set',
     session_secret: process.env.SESSION_SECRET ? 'set' : 'not_set',

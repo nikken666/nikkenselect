@@ -12,7 +12,7 @@ export default async function Settings({ searchParams }: { searchParams: { saved
   const rmv = (k: string) => ((+s[k] || 0) / 100).toFixed(2);
   const env = [
     ['Online payment (Stripe)', stripeEnabled()], ['Order emails (Resend)', !!(process.env.RESEND_API_KEY && process.env.NOTIFY_EMAIL)],
-    ['Order alerts (Telegram)', !!(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID)], ['Photo & receipt storage (Vercel Blob, required)', !!process.env.BLOB_READ_WRITE_TOKEN],
+    ['Order alerts (Telegram)', !!(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID)], ['Photo & receipt storage (in the database, or Vercel Blob)', !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.DATABASE_URL || process.env.POSTGRES_URL)],
     ['Database', !!(process.env.DATABASE_URL || process.env.POSTGRES_URL)],
   ] as const;
   const Pick = ({ p }: { p: any }) => <form action={savePickup} className="panelbox"><input type="hidden" name="id" value={p.id} />
@@ -77,7 +77,7 @@ export default async function Settings({ searchParams }: { searchParams: { saved
     {searchParams.e === 'loc' ? <p className="err">Map location not saved: enter the two numbers from Google Maps, like 3.0238, 101.6176 (a short maps.app.goo.gl link has no location in it).</p> : null}
     {pickups.map(p => <Pick key={[p.id, p.name, p.address, p.hours, p.active, p.lat, p.lng].join('|')} p={p} />)}
     <Pick p={{ id: 'new', name: '', address: '', hours: '', active: true }} />
-    <div className="panelbox"><b>Connections</b><span className="note">These are set as environment variables in Vercel (see README).</span>
+    <div className="panelbox"><b>Connections</b><span className="note">These are set as environment variables on the server (Netlify or Vercel, see README).</span>
       {env.map(([l, ok]) => <span key={l}>{ok ? '✅' : '⚪️'} {l}{ok ? '' : ' — not connected'}</span>)}</div>
   </>);
 }

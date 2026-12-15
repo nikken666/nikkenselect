@@ -1,10 +1,11 @@
-// Stores uploaded files (product photos, payment receipts, the DuitNow QR).
-// Production: Vercel Blob (BLOB_READ_WRITE_TOKEN), with an unguessable file name.
-// Local development without Blob: ./.uploads, served by /api/uploads/...
+// Stores uploaded files (product photos, payment receipts, the DuitNow QR, banners), each under an unguessable name.
+// With a Postgres database (DATABASE_URL, e.g. Neon): in the database's uploads table, served by /api/uploads/...
+// With Vercel Blob (BLOB_READ_WRITE_TOKEN) set: in the Blob store. Local development: ./.uploads.
 // The file type is read from the file's first bytes, never trusted from the browser or app.
 import 'server-only';
 import { randomBytes } from 'crypto';
 import { mkdir, writeFile } from 'fs/promises';
+import { q } from './db';
 import path from 'path';
 
 export class UploadError extends Error { }
@@ -34,6 +35,10 @@ export async function saveBytes(buf: Buffer, folder: Folder, opts: Opts) {
   if (process.env.BLOB_READ_WRITE_TOKEN) {
     const { put } = await import('@vercel/blob');
     return (await put(name, buf, { access: 'public', contentType: type })).url;
+  }
+  if (process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.UPLOADS_IN_DB === '1') {
+    await q('INSERT INTO uploads (name, type, data) VALUES ($1,$2,$3)', [name, type, buf]);
+    return `/api/uploads/${name}`;
   }
   await mkdir(path.join(LOCAL_DIR, folder), { recursive: true });
   await writeFile(path.join(LOCAL_DIR, name), buf);
