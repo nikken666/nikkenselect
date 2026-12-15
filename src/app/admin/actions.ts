@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { saveUpload, IMAGE_TYPES } from '@/lib/uploads';
 import { q, one } from '@/lib/db';
 import { isAdmin, startAdmin, endAdmin, adminPasswordOk } from '@/lib/auth';
-import { ORDER_STATUS, getOrder } from '@/lib/shop';
+import { ORDER_STATUS, getOrder, splitOem } from '@/lib/shop';
 import { pushOrderUpdate } from '@/lib/push';
 
 async function guard() { if (!(await isAdmin())) redirect('/admin/login'); }
@@ -45,17 +45,17 @@ export async function saveProduct(fd: FormData) {
   const img = (await saveImage(fd.get('image') as File | null)) ?? s(fd, 'image_url');
   const vals = [s(fd, 'sku'), brand, s(fd, 'category'), s(fd, 'line'), s(fd, 'name_en'), s(fd, 'name_zh'), s(fd, 'name_ms'),
     s(fd, 'features_en'), s(fd, 'features_zh'), s(fd, 'features_ms'), img, sen(s(fd, 'retail')), sen(s(fd, 'trade')), sen(s(fd, 'shop')),
-    fd.get('sided') === 'on', parseInt(s(fd, 'stock') || '0') || 0, s(fd, 'warranty'), fd.get('active') === 'on', parseInt(s(fd, 'sort') || '0') || 0];
+    fd.get('sided') === 'on', parseInt(s(fd, 'stock') || '0') || 0, s(fd, 'warranty'), fd.get('active') === 'on', parseInt(s(fd, 'sort') || '0') || 0, splitOem(s(fd, 'oem')).join('\n')];
   if (!vals[0] || !vals[4]) throw new Error('Part number and English name are required');
   let pid: number;
   if (id === 'new') {
-    const [r] = await q<{ id: number }>(`INSERT INTO products (sku, brand_id, category_id, line, name_en, name_zh, name_ms, features_en, features_zh, features_ms, image_url, retail_price, trade_price, shop_price, sided, stock, warranty, active, sort)
-      VALUES ($1,(SELECT id FROM brands WHERE name=$2),(SELECT id FROM categories WHERE key=$3),$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING id`, vals);
+    const [r] = await q<{ id: number }>(`INSERT INTO products (sku, brand_id, category_id, line, name_en, name_zh, name_ms, features_en, features_zh, features_ms, image_url, retail_price, trade_price, shop_price, sided, stock, warranty, active, sort, oem)
+      VALUES ($1,(SELECT id FROM brands WHERE name=$2),(SELECT id FROM categories WHERE key=$3),$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING id`, vals);
     pid = r.id;
   } else {
     pid = +id;
     await q(`UPDATE products SET sku=$1, brand_id=(SELECT id FROM brands WHERE name=$2), category_id=(SELECT id FROM categories WHERE key=$3), line=$4, name_en=$5, name_zh=$6, name_ms=$7,
-      features_en=$8, features_zh=$9, features_ms=$10, image_url=$11, retail_price=$12, trade_price=$13, shop_price=$14, sided=$15, stock=$16, warranty=$17, active=$18, sort=$19 WHERE id=$20`, [...vals, pid]);
+      features_en=$8, features_zh=$9, features_ms=$10, image_url=$11, retail_price=$12, trade_price=$13, shop_price=$14, sided=$15, stock=$16, warranty=$17, active=$18, sort=$19, oem=$20 WHERE id=$21`, [...vals, pid]);
   }
   const vs = fd.getAll('vehicles').map(Number).filter(Boolean);
   await q('DELETE FROM fitments WHERE product_id=$1', [pid]);
@@ -105,7 +105,7 @@ export async function savePickup(fd: FormData) {
   revalidatePath('/'); redirect('/admin/settings?saved=1');
 }
 
-/** CSV columns: sku,brand,category,line,name_en,name_zh,name_ms,retail,workshop,shop,sided,stock,warranty,fits ('trade' is read as workshop)
+/** CSV columns: sku,brand,category,line,name_en,name_zh,name_ms,retail,workshop,shop,sided,stock,warranty,fits,oem (OEM numbers separated by |) ('trade' is read as workshop)
  *  fits = vehicles separated by ";" written as "Make Model (Years)", "Make Model Engine (Years)" (e.g. "Perodua Myvi 1.5 (2017–)") or "Make Model".
  *  Without an engine, every engine of that model (and those years) is linked. */
 export async function importCsv(fd: FormData) {
@@ -128,6 +128,7 @@ export async function importCsv(fd: FormData) {
         name_zh=EXCLUDED.name_zh, name_ms=EXCLUDED.name_ms, retail_price=EXCLUDED.retail_price, trade_price=EXCLUDED.trade_price, shop_price=EXCLUDED.shop_price, sided=EXCLUDED.sided, stock=EXCLUDED.stock, warranty=EXCLUDED.warranty
       RETURNING id`, [col(r, 'sku'), brand, cat || null, col(r, 'line'), col(r, 'name_en'), col(r, 'name_zh'), col(r, 'name_ms'), sen(col(r, 'retail')), sen(col(r, 'workshop') || col(r, 'trade')),
       /^(1|y|yes|true)$/i.test(col(r, 'sided')), parseInt(col(r, 'stock')) || 0, col(r, 'warranty'), sen(col(r, 'shop'))]);
+    if (head.includes('oem')) await q('UPDATE products SET oem=$1 WHERE id=$2', [splitOem(col(r, 'oem').replace(/\s*\|\s*/g, '\n')).join('\n'), p.id]);
     for (const v of col(r, 'fits').split(';').map(x => x.trim()).filter(Boolean)) {
       const m = v.match(/^(\S+)\s+(.+?)(?:\s*\(([^)]*)\))?$/);
       if (!m) continue;

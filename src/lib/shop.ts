@@ -20,7 +20,12 @@ export type Product = {
   id: number; sku: string; brand: string; category: string; line: string; name_en: string; name_zh: string; name_ms: string;
   features_en: string; features_zh: string; features_ms: string; image_url: string; price: number; base_price: number; retail_price: number;
   sided: boolean; stock: number; warranty: string; vehicles: number[];
+  /** original-equipment part numbers this part replaces */
+  oem: string[];
 };
+
+/** OEM numbers as typed by staff (one per line, or separated by commas / semicolons), cleaned and de-duplicated. */
+export const splitOem = (v: string) => [...new Set(v.split(/[\n,;]+/).map(x => x.trim().toUpperCase()).filter(Boolean))];
 
 /** Active products with the price this customer pays: their level's price, less their membership tier discount. */
 export async function catalogue(pr: Pricing = RETAIL): Promise<Product[]> {
@@ -33,6 +38,7 @@ export async function catalogue(pr: Pricing = RETAIL): Promise<Product[]> {
     name_ms: r.name_ms || r.name_en, features_en: r.features_en, features_zh: r.features_zh || r.features_en, features_ms: r.features_ms || r.features_en,
     image_url: r.image_url, price: applyPct(basePrice(r, pr.level), pr.pct), base_price: basePrice(r, pr.level), retail_price: r.retail_price,
     sided: r.sided, stock: r.stock, warranty: r.warranty, vehicles: typeof r.vehicles === 'string' ? JSON.parse(r.vehicles) : r.vehicles,
+    oem: splitOem(r.oem || ''),
   }));
 }
 

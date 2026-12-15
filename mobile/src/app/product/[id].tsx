@@ -105,6 +105,12 @@ function ProductInner() {
             <View key={f} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><View style={s.sq} /><Text style={{ fontSize: 14, color: C.ink, flex: 1 }}>{f}</Text></View>
           ))}</View> : null}
 
+          {p.oem?.length ? <>
+            <Text style={[head(15, C.ink, 1), { marginTop: 18 }]}>{t('oemList')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+              {p.oem.map(o => <View key={o} style={s.carChip}><Text selectable style={{ fontSize: 13, color: C.ink, fontVariant: ['tabular-nums'] }}>{o}</Text></View>)}
+            </View>
+          </> : null}
           {cars.length ? <>
             <Text style={[head(15, C.ink, 1), { marginTop: 18 }]}>{t('fitsList')} · {t('fitsCount', { n: cars.length })}</Text>
             <View style={s.fitBox}>

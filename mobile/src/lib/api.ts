@@ -9,7 +9,7 @@ export const API = (process.env.EXPO_PUBLIC_API_URL || webOrigin || (Constants.e
 export type Product = {
   id: number; sku: string; brand: string; category: string; line: string; name_en: string; name_zh: string; name_ms: string;
   features_en: string; features_zh: string; features_ms: string; image_url: string; price: number; base_price: number; retail_price: number;
-  sided: boolean; stock: number; warranty: string; vehicles: number[];
+  sided: boolean; stock: number; warranty: string; vehicles: number[]; oem?: string[];
 };
 export type Vehicle = { id: number; make: string; model: string; years: string; gen?: string; engine?: string; cc?: number; trans?: string };
 /** "Myvi 1.5 AT 4-speed" and "M600 · 2017– · 1496cc" */

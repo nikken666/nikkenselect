@@ -25,7 +25,8 @@ export default async function EditProduct({ params }: { params: { id: string } }
         <div><label className="lab" htmlFor="brand">Brand (type a new one to add it)</label><input type="text" id="brand" name="brand" list="brands" defaultValue={p.brand} /><datalist id="brands">{brands.map((b: any) => <option key={b.name} value={b.name} />)}</datalist></div>
         <div><label className="lab" htmlFor="category">Category</label><select id="category" name="category" defaultValue={p.category}>{cats.map((c: any) => <option key={c.key} value={c.key}>{c.name_en}</option>)}</select></div>
         {F('line', 'Product line (e.g. ULTIMAX)', p.line)}
-      </div></div>
+      </div>
+        <div><label className="lab" htmlFor="oem">OEM numbers 原厂零件号 (one per line; customers can search by them)</label><textarea id="oem" name="oem" defaultValue={p.oem || ''} placeholder={'48510-0D370\n48510-BZ010'} /></div></div>
       <div className="panelbox"><b>Name and selling points (one point per line)</b><div className="form2">
         {F('name_en', 'Name — English', p.name_en, { required: true })}{F('name_zh', 'Name — 中文', p.name_zh)}{F('name_ms', 'Name — BM', p.name_ms)}
         {T('features_en', 'Points — English', p.features_en)}{T('features_zh', 'Points — 中文', p.features_zh)}{T('features_ms', 'Points — BM', p.features_ms)}

@@ -79,4 +79,5 @@ INSERT INTO settings (key, value) VALUES ('online_fee_pct', '3'), ('online_fee_f
 CREATE TABLE IF NOT EXISTS banners (
   id SERIAL PRIMARY KEY, image_url TEXT NOT NULL, link TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', sort INT NOT NULL DEFAULT 0, active BOOLEAN NOT NULL DEFAULT TRUE
 );
+ALTER TABLE products ADD COLUMN IF NOT EXISTS oem TEXT NOT NULL DEFAULT '';
 `;
