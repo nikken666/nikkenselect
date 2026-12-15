@@ -28,7 +28,8 @@ export type Catalog = {
 };
 export type Tier = { id: number; name: string; mark: string; min_points: number; discount_pct: number };
 export type Membership = { member: boolean; points: number; tier: Tier | null; next: Tier | null; pct: number; tiers: Tier[]; kinds: string[]; perRm: number; months: number };
-export type OrderSummary = { no: string; status: string; pay_status: string; payment: string; fulfilment: string; total: number; created_at: string; items: number };
+export type OrderLine = { product_id: number; side: string; qty: number; name?: string };
+export type OrderSummary = { no: string; status: string; pay_status: string; payment: string; fulfilment: string; total: number; created_at: string; items: number; token?: string; lines?: OrderLine[] };
 export type OrderDetail = OrderSummary & {
   subtotal: number; shipping: number; fee: number; discount: number; tier_name: string; price_level: string; address: string; state: string; pickup: (MapLinks & { name: string; address: string; hours: string }) | null;
   receipt_url: string; receipt_at: string | null; duitnow: { qr: string; name: string } | null;

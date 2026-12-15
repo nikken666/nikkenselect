@@ -1,6 +1,7 @@
 import React from 'react';
 import { CAR_PICKER } from '../../lib/features';
 import { Banners } from '../../components/Banners';
+import { BizCta, BizHome } from '../../components/BizHome';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
@@ -48,6 +49,8 @@ function HomeInner() {
       </Press>
 
       {c.notice ? <Text style={s.notice}>{c.notice}</Text> : null}
+
+      {biz ? <BizHome /> : !c.account ? <BizCta /> : null}
 
       <Banners banners={c.banners || []} first={hero ? (
         <Press onPress={() => router.push(`/product/${hero.id}`)} style={[s.banner, { flex: 1, marginHorizontal: 0, marginTop: 0 }]}>

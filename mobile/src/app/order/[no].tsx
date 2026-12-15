@@ -12,6 +12,7 @@ import { Icon } from '../../components/Icon';
 import { Hanko } from '../../components/Brand';
 import { Card, Press, SkewButton } from '../../components/UI';
 import { BankPay } from '../../components/BankPay';
+import { orderAgain } from '../../lib/reorder';
 import { MapButtons } from '../../components/MapButtons';
 
 const STEPS_PICKUP = ['new', 'confirmed', 'ready', 'completed'];
@@ -19,7 +20,7 @@ const STEPS_DELIVER = ['new', 'confirmed', 'shipped', 'completed'];
 
 export default function OrderScreen() {
   const { no, t: tok, fresh } = useLocalSearchParams<{ no: string; t: string; fresh?: string }>();
-  const { t } = useApp();
+  const { t, catalog, addLine } = useApp();
   const insets = useSafeAreaInsets();
   const [o, setO] = useState<OrderDetail | null>(null);
   const [err, setErr] = useState(false);
@@ -120,6 +121,8 @@ export default function OrderScreen() {
           {next ? <Text style={{ marginHorizontal: 18, marginTop: 16, color: C.sub, fontSize: 13.5, lineHeight: 19 }}>{t(next)}</Text> : null}
           <View style={{ marginHorizontal: 12, marginTop: 12, gap: 10 }}>
             {wa ? <SkewButton label={t('sendWa')} icon={<Icon name="chat" size={19} color="#fff" stroke={1.9} />} onPress={() => Linking.openURL(`https://wa.me/${wa}?text=${encodeURIComponent(o.message)}`)} /> : null}
+            <SkewButton label={t('orderAgain')} color={C.ink} height={44} icon={<Icon name="bag" size={17} color="#fff" stroke={1.9} />}
+              onPress={() => { const r = orderAgain(o.items.map(i => ({ product_id: i.product_id, side: i.side, qty: i.qty })), catalog!, addLine); if (r.added) router.navigate('/cart'); }} />
             <SkewButton label={copied ? t('copied') : t('copy')} color={C.ink} height={44} icon={<Icon name="copy" size={17} color="#fff" stroke={1.9} />}
               onPress={async () => { await Clipboard.setStringAsync(o.message).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1500); }} />
           </View>
