@@ -14,7 +14,7 @@ type Ctx = {
   ready: boolean; lang: Lang; setLang: (l: Lang) => void; t: (k: Key, v?: Record<string, string | number>) => string;
   catalog: Catalog | null; loadError: boolean; reload: () => Promise<void>;
   carId: number | null; setCarId: (id: number | null, year?: number | null) => void; carYear: number | null;
-  cart: Line[]; addLine: (l: Line) => void; setQty: (i: number, qty: number) => void; removeLine: (i: number) => void; clearCart: () => void;
+  cart: Line[]; addLine: (l: Line) => void; setLine: (id: number, side: string, qty: number) => void; setQty: (i: number, qty: number) => void; removeLine: (i: number) => void; clearCart: () => void;
   orders: SavedOrder[]; saveOrder: (o: SavedOrder) => void;
   token: string | null; setToken: (t: string | null) => void;
   contact: Contact; setContact: (c: Contact) => void;
@@ -79,6 +79,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       t: (k, v) => (v ? fill(dict[k], v) : dict[k]),
       setCarId: (id, year = null) => { setCarIdS(id); save('car', id); setCarYear(year); save('carYear', year); },
       addLine: l => setCart(c => { const i = c.findIndex(x => x.id === l.id && x.side === l.side); const n = i >= 0 ? c.map((x, j) => j === i ? { ...x, qty: Math.min(999, x.qty + l.qty) } : x) : [...c, l]; save('cart', n); return n; }),
+      setLine: (id, side, qty) => setCart(c => { const i = c.findIndex(x => x.id === id && x.side === side); const q = Math.max(0, Math.min(999, Math.round(qty) || 0)); const n = q === 0 ? c.filter((_, j) => j !== i) : i >= 0 ? c.map((x, j) => j === i ? { ...x, qty: q } : x) : [...c, { id, side, qty: q }]; save('cart', n); return n; }),
       setQty: (i, qty) => setCart(c => { const n = c.map((x, j) => j === i ? { ...x, qty: Math.max(1, Math.min(999, qty)) } : x); save('cart', n); return n; }),
       removeLine: i => setCart(c => { const n = c.filter((_, j) => j !== i); save('cart', n); return n; }),
       clearCart: () => { setCart([]); save('cart', []); },

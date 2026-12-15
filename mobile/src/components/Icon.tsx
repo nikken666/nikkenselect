@@ -36,6 +36,7 @@ const P: Record<string, string> = {
   brakes: '<circle cx="10.5" cy="12" r="7.6"/><circle cx="10.5" cy="12" r="2.3"/><path d="M16.9 6.6c1.8 1.3 3 3.2 3 5.4s-1.2 4.1-3 5.4" stroke-width="2.8"/>',
   engine: '<path d="M3.5 10.5h2V8.2h3.8V6.5h5.4v1.7h2.4l1.8 2h1.6v5.6h-1.6l-1.8 2.2H9l-1.7-2H5.5v-2H3.5z"/><path d="M11 10v4M8.5 12h5"/>',
   oils: '<path d="M12 3.8s-5.2 6-5.2 9.7a5.2 5.2 0 0 0 10.4 0c0-3.7-5.2-9.7-5.2-9.7z"/><path d="M9.6 14a2.4 2.4 0 0 0 2.4 2.4"/>',
+  list: '<path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11"/><circle cx="4.8" cy="6.5" r="1.1"/><circle cx="4.8" cy="12" r="1.1"/><circle cx="4.8" cy="17.5" r="1.1"/>',
   nav: '<path d="M19.5 4.5L4.5 10.8l6.3 2.4 2.4 6.3z"/>',
   map: '<path d="M9 5.2L3.8 7.2v11.6L9 16.8l6 2 5.2-2V5.2L15 7.2z"/><path d="M9 5.2v11.6M15 7.2v11.6"/>',
   image: '<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4.6 17.2l4.6-4.4 3.4 3.2 2.4-2.3 4.4 4.1"/>',
