@@ -19,7 +19,7 @@ finishes it. The owner decides the order; ask before starting anything not liste
 
 - [ ] Point the phone app at the live server once it is deployed (Netlify + Neon), EAS build profiles, store listing
       texts and screenshots. Files: `mobile/app.json`, `mobile/app.config.js`, `mobile/eas.json`, `mobile/README.md`.
-- [ ] Product data: an Excel import template with the real product list, prices, OEM numbers and fitment.
+- [x] Product data: Excel import template (Admin → Import). Done: template with Products/Cars/How to sheets, upload .xlsx or .csv, Fits codes link cars. Still needed: the real product list from the owner.
       Files: `src/app/admin/(panel)/import/page.tsx`, `src/app/admin/actions.ts` (`importCsv` only).
 - [ ] Reviews of Codex's pull requests when the owner sends them.
 

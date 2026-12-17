@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { saveUpload, IMAGE_TYPES } from '@/lib/uploads';
+import { readWorkbook } from '@/lib/catalog-xlsx';
 import { q, one } from '@/lib/db';
 import { isAdmin, startAdmin, endAdmin, adminPasswordOk } from '@/lib/auth';
 import { ORDER_STATUS, getOrder, splitOem } from '@/lib/shop';
@@ -106,19 +107,29 @@ export async function savePickup(fd: FormData) {
   revalidatePath('/'); redirect('/admin/settings?saved=1');
 }
 
-/** CSV columns: sku,brand,category,line,name_en,name_zh,name_ms,retail,workshop,shop,sided,stock,warranty,fits,oem (OEM numbers separated by |) ('trade' is read as workshop)
- *  fits = vehicles separated by ";" written as "Make Model (Years)", "Make Model Engine (Years)" (e.g. "Perodua Myvi 1.5 (2017–)") or "Make Model".
- *  Without an engine, every engine of that model (and those years) is linked. */
+/** Product import from the Excel template (.xlsx, see src/lib/catalog-xlsx.ts) or a CSV with the same column keys:
+ *  sku, brand, category, line, name_en, name_zh, name_ms, retail, workshop ('trade' also read), shop, sided, stock,
+ *  warranty, oem (separated by |), fits, features_en/zh/ms, image_url. Existing part numbers are updated.
+ *  fits = car codes separated by ";" as on the Cars sheet: "Make Model [Engine] [Gearbox] (Years)". Without engine or
+ *  gearbox a code links every version of that model and years. When the column is there it replaces the part's fitment.
+ *  Codes that match no car are reported, never added as new cars. */
 export async function importCsv(fd: FormData) {
   await guard();
   const f = fd.get('file') as File | null;
   if (!f || !f.size) redirect('/admin/import?e=nofile');
-  const rows = parseCsv((await f!.text()).replace(/^﻿/, ''));
+  const xlsx = /\.xlsx$/i.test(f!.name) || /spreadsheetml/.test(f!.type);
+  let rows: string[][] = [];
+  try { rows = xlsx ? await readWorkbook(await f!.arrayBuffer()) : parseCsv((await f!.text()).replace(/^\uFEFF/, '')); }
+  catch { redirect('/admin/import?e=read'); }
+  if (!rows.length) redirect('/admin/import?e=empty');
   const head = rows.shift()!.map(h => h.trim().toLowerCase());
+  const has = (k: string) => head.includes(k);
   const col = (r: string[], k: string) => (r[head.indexOf(k)] ?? '').trim();
-  let n = 0;
+  const yes = (v: string) => /^(1|y|yes|true|是)$/i.test(v);
+  let n = 0; const miss = new Set<string>(); const bad: string[] = [];
   for (const r of rows) {
-    if (!col(r, 'sku') || !col(r, 'name_en')) continue;
+    if (!col(r, 'sku') && !col(r, 'name_en')) continue;
+    if (!col(r, 'sku') || !col(r, 'name_en') || !col(r, 'retail')) { bad.push(col(r, 'sku') || col(r, 'name_en')); continue; }
     const brand = col(r, 'brand') || 'NIKKEN';
     await q('INSERT INTO brands (name) VALUES ($1) ON CONFLICT (name) DO NOTHING', [brand]);
     const cat = col(r, 'category').toLowerCase();
@@ -126,21 +137,30 @@ export async function importCsv(fd: FormData) {
     const [p] = await q<{ id: number }>(`INSERT INTO products (sku, brand_id, category_id, line, name_en, name_zh, name_ms, retail_price, trade_price, sided, stock, warranty, shop_price)
       VALUES ($1,(SELECT id FROM brands WHERE name=$2),(SELECT id FROM categories WHERE key=$3),$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
       ON CONFLICT (sku) DO UPDATE SET brand_id=EXCLUDED.brand_id, category_id=EXCLUDED.category_id, line=EXCLUDED.line, name_en=EXCLUDED.name_en,
-        name_zh=EXCLUDED.name_zh, name_ms=EXCLUDED.name_ms, retail_price=EXCLUDED.retail_price, trade_price=EXCLUDED.trade_price, shop_price=EXCLUDED.shop_price, sided=EXCLUDED.sided, stock=EXCLUDED.stock, warranty=EXCLUDED.warranty
+        name_zh=EXCLUDED.name_zh, name_ms=EXCLUDED.name_ms, retail_price=EXCLUDED.retail_price, trade_price=EXCLUDED.trade_price, shop_price=EXCLUDED.shop_price, sided=EXCLUDED.sided, stock=EXCLUDED.stock, warranty=EXCLUDED.warranty, active=true
       RETURNING id`, [col(r, 'sku'), brand, cat || null, col(r, 'line'), col(r, 'name_en'), col(r, 'name_zh'), col(r, 'name_ms'), sen(col(r, 'retail')), sen(col(r, 'workshop') || col(r, 'trade')),
-      /^(1|y|yes|true)$/i.test(col(r, 'sided')), parseInt(col(r, 'stock')) || 0, col(r, 'warranty'), sen(col(r, 'shop'))]);
-    if (head.includes('oem')) await q('UPDATE products SET oem=$1 WHERE id=$2', [splitOem(col(r, 'oem').replace(/\s*\|\s*/g, '\n')).join('\n'), p.id]);
-    for (const v of col(r, 'fits').split(';').map(x => x.trim()).filter(Boolean)) {
-      const m = v.match(/^(\S+)\s+(.+?)(?:\s*\(([^)]*)\))?$/);
-      if (!m) continue;
-      const [make, name, years = ''] = [m[1], m[2].trim(), (m[3] || '').trim()];
-      let ids = (await q<{ id: number }>(`SELECT id FROM vehicles WHERE lower(make)=lower($1) AND (lower(model)=lower($2) OR lower(model || ' ' || engine)=lower($2) OR lower(model || ' ' || engine || ' ' || trans)=lower($2)) AND ($3 = '' OR years=$3)`, [make, name, years])).map(x => x.id);
-      if (!ids.length) ids = (await q<{ id: number }>(`INSERT INTO vehicles (make, model, years) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id`, [make, name, years])).map(x => x.id);
-      for (const id of ids) await q('INSERT INTO fitments (product_id, vehicle_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [p.id, id]);
+      yes(col(r, 'sided')), parseInt(col(r, 'stock')) || 0, col(r, 'warranty'), sen(col(r, 'shop'))]);
+    if (has('oem')) await q('UPDATE products SET oem=$1 WHERE id=$2', [splitOem(col(r, 'oem').replace(/\s*\|\s*/g, '\n')).join('\n'), p.id]);
+    for (const k of ['features_en', 'features_zh', 'features_ms']) if (has(k)) await q(`UPDATE products SET ${k}=$1 WHERE id=$2`, [col(r, k), p.id]);
+    if (has('image_url') && /^https:\/\/\S+$/.test(col(r, 'image_url'))) await q('UPDATE products SET image_url=$1 WHERE id=$2', [col(r, 'image_url'), p.id]);
+    if (has('fits')) {
+      await q('DELETE FROM fitments WHERE product_id=$1', [p.id]);
+      for (const v of col(r, 'fits').split(/[;\n]/).map(x => x.trim()).filter(Boolean)) {
+        const m = v.match(/^(\S+)\s+(.+?)(?:\s*\(([^)]*)\))?$/);
+        if (!m) { miss.add(v); continue; }
+        const [make, name, years = ''] = [m[1], m[2].trim(), (m[3] || '').trim().replace(/\s*[-–—]\s*/, '–')];
+        const ids = (await q<{ id: number }>(`SELECT id FROM vehicles WHERE lower(make)=lower($1) AND (lower(model)=lower($2) OR lower(model || ' ' || engine)=lower($2) OR lower(model || ' ' || engine || ' ' || trans)=lower($2)) AND ($3 = '' OR years=$3)`, [make, name, years])).map(x => x.id);
+        if (!ids.length) { miss.add(v); continue; }
+        for (const id of ids) await q('INSERT INTO fitments (product_id, vehicle_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [p.id, id]);
+      }
     }
     n++;
   }
-  revalidatePath('/'); redirect(`/admin/import?n=${n}`);
+  revalidatePath('/');
+  const qs = new URLSearchParams({ n: String(n) });
+  if (miss.size) qs.set('miss', [...miss].slice(0, 20).join('\n'));
+  if (bad.length) qs.set('bad', bad.slice(0, 20).join('\n'));
+  redirect(`/admin/import?${qs}`);
 }
 function parseCsv(t: string): string[][] {
   const out: string[][] = []; let row: string[] = [], cell = '', inq = false;
