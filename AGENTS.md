@@ -16,6 +16,7 @@ start, take only tasks marked for you, and update its checkbox in the same pull 
 | `src/lib/` | Server code: `db.ts` (Postgres via `DATABASE_URL`, or embedded PGlite in `./.pglite` locally), `schema.ts`, `shop.ts` (catalogue, orders), `pricing.ts`, `auth.ts`, `uploads.ts`, `invoice.ts`, `vehicles-my.ts` + `cars-my.json` (Malaysian car list) |
 | `mobile/` | The phone app (Expo SDK 58, expo-router in `mobile/src/app`). Its web build is served by the site at `/app` from `public/app` |
 | `public/app/` | Built web preview of the phone app — generated, never edit by hand |
+| `film/` | The NIKKEN brand film, edited in code with Remotion; its own `package.json`, see `film/README.md`. Not part of the website build |
 
 ## Run and check
 

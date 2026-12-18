@@ -62,12 +62,31 @@ finishes it. The owner decides the order; ask before starting anything not liste
       Check: `npx tsc --noEmit`, run on an iPhone (Expo Go or a dev build) in light and dark, rebuild `public/app`,
       screenshots of each screen in both modes in the pull request.
 
+- [ ] **Brand film: cut-downs** (separate from the app tasks above; can run alongside them). The 60-second film
+      lives in `film/` (Remotion, read `film/README.md`). Add these compositions, reusing the existing scenes in
+      `film/src/scenes/` and the shot list in `film/src/shots.ts`; never retype copy, take it from `film/src/copy.ts`:
+      - `Cut30` 30 s, 1920×1080 and `Cut30-vertical` 1080×1920: shots 1, 3, 5, 7, 9 (shortened), 11, 12.
+      - `Cut15-vertical` 15 s, 1080×1920: shots 3, 5, 9 (two products), 12.
+      - `Bumper6-vertical` 1080×1920 and `Bumper6-square` 1080×1080: shot 5 (water settling) then the end card.
+      - `LedLoop` 15 s, 1920×1080, no audio, no subtitles: shots 9 and 10 then the end card, made to loop cleanly.
+      - `Product-<name>` × 4, 10 s, 1080×1080 and 1080×1920: one per product photo, a slow push-in, its name from
+        `COPY[lang].products`, the logo at the end.
+      - Each in zh, en and ms (a `lang` prop, like `Hero`). Vertical and square frames crop the 16:9 photos and clips
+        to their centre and move text into the safe area (150 px from top and bottom in 9:16).
+      - Add every composition to `film/scripts/render-all.mjs`.
+      Check: `cd film && npm install && npm run check`, render one still of each with
+      `npx remotion still src/index.ts <id> out/<id>.png --frame=<n>` and put the stills in the pull request.
+      Files: new `film/src/cuts/*.tsx`, `film/src/Root.tsx`, `film/scripts/render-all.mjs`. Do not change
+      `film/src/Hero.tsx`, `film/src/shots.ts` or `film/src/copy.ts` (Claude's).
+
 ## Claude
 
 - [ ] Point the phone app at the live server once it is deployed (Netlify + Neon), EAS build profiles, store listing
       texts and screenshots. Files: `mobile/app.json`, `mobile/app.config.js`, `mobile/eas.json`, `mobile/README.md`.
 - [x] Product data: Excel import template (Admin → Import). Done: template with Products/Cars/How to sheets, upload .xlsx or .csv, Fits codes link cars. Still needed: the real product list from the owner.
       Files: `src/app/admin/(panel)/import/page.tsx`, `src/app/admin/actions.ts` (`importCsv` only).
+- [ ] Brand film: the 60-second edit (`film/src/Hero.tsx`), the shot list and AI prompts (`film/src/shots.ts`),
+      the copy (`film/src/copy.ts`), dropping in AI clips, music and voice-over as the owner sends them.
 - [ ] Reviews of Codex's pull requests when the owner sends them.
 
 ## Done
