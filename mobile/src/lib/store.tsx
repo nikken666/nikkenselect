@@ -16,7 +16,7 @@ type Ctx = {
   carId: number | null; setCarId: (id: number | null, year?: number | null) => void; carYear: number | null;
   cart: Line[]; addLine: (l: Line) => void; setLine: (id: number, side: string, qty: number) => void; setQty: (i: number, qty: number) => void; removeLine: (i: number) => void; clearCart: () => void;
   orders: SavedOrder[]; saveOrder: (o: SavedOrder) => void;
-  token: string | null; setToken: (t: string | null) => void;
+  token: string | null; /** also loads the prices of that account */ setToken: (t: string | null) => Promise<void>;
   contact: Contact; setContact: (c: Contact) => void;
   partsFilter: { cat: string; brand: string }; setPartsFilter: (f: { cat: string; brand: string }) => void;
   pushToken: string; setPushToken: (t: string) => void;
@@ -84,7 +84,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       removeLine: i => setCart(c => { const n = c.filter((_, j) => j !== i); save('cart', n); return n; }),
       clearCart: () => { setCart([]); save('cart', []); },
       saveOrder: o => setOrders(os => { const n = [o, ...os.filter(x => x.no !== o.no)].slice(0, 50); save('orders', n); return n; }),
-      setToken: tk => { setTokenS(tk); tokenRef.current = tk; save('token', tk); reload(); },
+      setToken: tk => { setTokenS(tk); tokenRef.current = tk; save('token', tk); return reload(); },
       setContact: c => { setContactS(c); save('contact', c); },
       name: p => (lang === 'zh' ? p.name_zh : lang === 'ms' ? p.name_ms : p.name_en) || p.name_en,
       fitsCar: p => !myCar || p.vehicles.includes(myCar),

@@ -42,7 +42,8 @@ export default function Account() {
     setErr(''); setBusy(true);
     try {
       const r = await call<{ token: string; status: string; kind: Kind; name: string }>(sign ? '/api/app/trade/register' : '/api/app/trade/login', { body: sign ? { ...f, kind } : { phone: f.phone, password: f.password } });
-      setToken(r.token); success();
+      await setToken(r.token); // wait for the account's prices: the "Cars" tab then appears behind this sheet, not in view
+      success();
       if (sign) setContact({ name: f.contact_name, phone: f.phone, email: f.email, address: f.address, state: f.state });
       if (r.kind !== 'retail' && r.status === 'pending') setDone(true); else close();
     } catch (e) {

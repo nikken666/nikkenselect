@@ -12,6 +12,8 @@ import { onOrderNotification } from '../lib/push';
 import { AppProvider, useApp } from '../lib/store';
 import { FONT_FILES, LookProvider, useTheme } from '../lib/theme';
 
+/** A page opened by a link or a notification has Home below it, so "back" and "close" lead somewhere. */
+export const unstable_settings = { anchor: '(tabs)' };
 SplashScreen.preventAutoHideAsync().catch(() => {});
 const WEB = Platform.OS === 'web';
 
