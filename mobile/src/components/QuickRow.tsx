@@ -1,6 +1,6 @@
 // Quick order row for workshops and parts shops: pick the side and set the quantity right in the list.
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import type { Product } from '../lib/api';
@@ -12,7 +12,7 @@ import { Money, Txt } from './Txt';
 import { Button, Press, Stepper } from './UI';
 
 export function QuickRow({ p }: { p: Product; inset?: number }) {
-  const T = useTheme(), { t, name, cart, setLine } = useApp();
+  const T = useTheme(), { t, name, cart, setLine } = useApp(), narrow = useWindowDimensions().width < 360;
   const [side, setSide] = useState<'L' | 'R' | 'LR'>('LR');
   const sd = p.sided ? side : '', pair = p.sided && side === 'LR';
   const qty = cart.find(l => l.id === p.id && l.side === sd)?.qty || 0;
@@ -28,8 +28,9 @@ export function QuickRow({ p }: { p: Product; inset?: number }) {
           <Txt s="footnote" c="label2">{p.sku}</Txt>
         </Press>
         {p.sided ? <Segmented value={side} onChange={setSide} label={t('side')} options={[{ value: 'L', label: t('left') }, { value: 'R', label: t('right') }, { value: 'LR', label: 'L+R' }]} /> : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: S.s, minHeight: 40 }}>
-          <View>
+        <View style={{ flexDirection: 'row', flexWrap: T.big || narrow ? 'wrap' : 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: S.s, minHeight: 40 }}>
+          {/* the unit stands beside the price, or below it when there is no room */}
+          <View style={{ flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: S.xs }}>
             <Money sen={p.price * (pair ? 2 : 1)} />
             <Txt s="footnote" c="label2">{t(pair ? 'perPair' : 'perPiece')}</Txt>
           </View>
