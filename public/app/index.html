@@ -2,34 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <title>Nikken Select</title>
-    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <!-- The page itself never scrolls; the app's own lists do. Colours follow the phone before the app has started. -->
     <style id="expo-reset">
-      /* These styles make the body full-height */
-      html,
-      body {
-        height: 100%;
-      }
-      /* These styles disable body scrolling if you are using <ScrollView> */
-      body {
-        overflow: hidden;
-      }
-      /* These styles make the root element full-height */
-      #root {
-        display: flex;
-        height: 100%;
-        flex: 1;
-      }
+      html, body { height: 100%; }
+      body { overflow: hidden; margin: 0; background: #F2F2F7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+      #root { display: flex; height: 100%; flex: 1; }
+      @media (prefers-color-scheme: dark) { body { background: #000000; } }
+      /* a clear keyboard focus mark in the brand red; text fields show focus by their label */
+      :focus-visible { outline: 2px solid #CE3339; outline-offset: 2px; }
+      @media (prefers-color-scheme: dark) { :focus-visible { outline-color: #FF6B70; } }
+      input:focus-visible, textarea:focus-visible { outline: none; }
     </style>
-  <link rel="icon" href="/app/favicon.ico"/></head>
-
+  <link rel="icon" href="/app/favicon.ico"/><link rel="preload" href="/app/_expo/static/css/native-tabs.module-78b0f59737571f455720970791a36bdd.css" as="style">
+<link rel="stylesheet" href="/app/_expo/static/css/native-tabs.module-78b0f59737571f455720970791a36bdd.css"></head>
   <body>
-    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
-    <noscript> You need to enable JavaScript to run this app. </noscript>
-    <!-- The root element for your Expo app. -->
+    <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
-  <script src="/app/_expo/static/js/web/__expo-metro-runtime-b6df207378fad70f7d5676de945fdb11.js" defer></script><script src="/app/_expo/static/js/web/__common-868953fa339926a4b375c41711cca15f.js" defer></script><script src="/app/_expo/static/js/web/entry-4bdbf3ffb5f75b30f6faa1bcc29b1075.js" defer></script>
+  <script src="/app/_expo/static/js/web/__expo-metro-runtime-b6df207378fad70f7d5676de945fdb11.js" defer></script><script src="/app/_expo/static/js/web/__common-fa3f22bc3205a80e9fecfde15af26d10.js" defer></script><script src="/app/_expo/static/js/web/entry-9feb8b2b2d175466895c9ed30cb71c28.js" defer></script>
 </body>
 </html>
