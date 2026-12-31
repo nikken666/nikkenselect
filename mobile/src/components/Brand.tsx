@@ -1,11 +1,11 @@
-// Brand artwork: logo, red seal, vertical Japanese, racing stripes, outlined wordmark, car drawing. Only for the home banner,
+// Brand artwork: logo, red seal, vertical Japanese, racing stripes, car drawing. Only for the home banner,
 // the member card and the order stamp: controls and text use the system look.
 import React from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Path, SvgXml } from 'react-native-svg';
+import { SvgXml } from 'react-native-svg';
+import { JP } from '../lib/jp';
 import { LOGO_RATIO, LOGO_XML } from '../lib/logo';
 import { F, useTheme } from '../lib/theme';
-import { NIKKEN_PATH, NIKKEN_W } from '../lib/watermark';
 
 /** The red of the logo. Fixed: artwork does not change with light and dark. */
 export const RED = '#CE3339';
@@ -16,7 +16,7 @@ export function Logo({ height = 28 }: { height?: number }) {
 }
 
 /** Round red seal (hanko) with 適合 = "fits". */
-export function Hanko({ size = 60, label = 'FITS', text = '適合' }: { size?: number; label?: string; text?: string }) {
+export function Hanko({ size = 60, label = 'FITS', text = JP.fit }: { size?: number; label?: string; text?: string }) {
   const { C } = useTheme();
   return (
     <View accessible={false} importantForAccessibility="no-hide-descendants" style={[s.hanko, { width: size, height: size, borderRadius: size / 2, borderWidth: Math.max(1.5, size / 27), borderColor: C.accent }]}>
@@ -50,11 +50,6 @@ export function Stripes({ style, height = 240, scale = 1, ink }: { style?: Style
     </View>
   );
 }
-
-/** Big outlined NIKKEN wordmark behind artwork. */
-export const Watermark = ({ width = 420, color }: { width?: number; color: string }) => (
-  <Svg width={width} height={width * 100 / NIKKEN_W} viewBox={`0 0 ${NIKKEN_W} 100`}><Path d={NIKKEN_PATH} fill="none" stroke={color} strokeWidth={0.9} /></Svg>
-);
 
 /** Side view of a compact hatchback, line art. */
 export function CarArt({ width = 128 }: { width?: number }) {

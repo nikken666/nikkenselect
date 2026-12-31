@@ -40,7 +40,7 @@ If you cannot run the export, say so in the pull request and leave `public/app` 
 - **Every user-facing text in three languages**: English, 中文 (Simplified), Bahasa Malaysia — `mobile/src/lib/i18n.ts` (app) and `src/lib/i18n.ts` (website). Add a key to all three.
 - Japanese accent words in the app live in `mobile/src/lib/jp.ts`; new characters need `mobile/scripts/subset-fonts.py`, so avoid new Japanese unless asked.
 - Workshops and parts shops are "parts shop" (门市店), never "dealer".
-- Look: Apple style by default (`mobile/src/lib/theme.ts`, `LOOK`), red `#CE3339` only for actions, prices and status. Customers have no car picker for now (`mobile/src/lib/features.ts`).
+- Look of the app: one design system after Apple's Human Interface Guidelines, light and dark follow the phone. Read `mobile/DESIGN.md` before touching a screen; never write a colour, text size, corner or gap by hand. Customers have no car picker for now (`mobile/src/lib/features.ts`).
 - Uploads go through `saveUpload()` (`src/lib/uploads.ts`); the file type is read from the bytes.
 - Admin actions start with `await guard()`. API routes that show an order need its secret `token` or the admin cookie.
 - Keep commits small and messages in plain English. Never commit secrets, `.env*`, `.pglite`, `.uploads`.

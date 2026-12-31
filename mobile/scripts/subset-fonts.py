@@ -13,9 +13,6 @@ latin = ''.join(chr(c) for c in range(0x20, 0x7F)) + '·–—‘’“”…→
 jobs = [
     ('barlow-condensed/800ExtraBold_Italic/BarlowCondensed_800ExtraBold_Italic.ttf', 'BarlowCondensed-ExtraBoldItalic.ttf', latin),
     ('barlow-condensed/700Bold_Italic/BarlowCondensed_700Bold_Italic.ttf', 'BarlowCondensed-BoldItalic.ttf', latin),
-    ('barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf', 'BarlowCondensed-SemiBold.ttf', latin),
-    ('zen-kaku-gothic-new/500Medium/ZenKakuGothicNew_500Medium.ttf', 'ZenKakuGothicNew-Medium.ttf', jp_chars + latin),
-    ('zen-kaku-gothic-new/700Bold/ZenKakuGothicNew_700Bold.ttf', 'ZenKakuGothicNew-Bold.ttf', jp_chars + latin),
     ('shippori-mincho/800ExtraBold/ShipporiMincho_800ExtraBold.ttf', 'ShipporiMincho-ExtraBold.ttf', jp_chars),
 ]
 for rel, name, chars in jobs:
