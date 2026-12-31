@@ -5,9 +5,9 @@ import { tap } from '../lib/feel';
 import { R, round, useTheme } from '../lib/theme';
 import { Txt } from './Txt';
 
-export type SegmentedProps<T extends string> = { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; /** what is being chosen, for screen readers */ label: string };
+export type SegmentedProps<V extends string> = { value: V; options: { value: V; label: string }[]; onChange: (v: V) => void; /** what is being chosen, for screen readers */ label: string };
 
-export function Segmented<T extends string>({ value, options, onChange, label }: SegmentedProps<T>) {
+export function Segmented<V extends string>({ value, options, onChange, label }: SegmentedProps<V>) {
   const T = useTheme();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[round(T.big ? 22 : R.full), { flexDirection: T.big ? 'column' : 'row', backgroundColor: T.C.fill, padding: 3 }, T.contrast && { borderWidth: 1, borderColor: T.C.edge }]}>

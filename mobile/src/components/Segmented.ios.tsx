@@ -9,7 +9,7 @@ const Native = NativeSegmented as unknown as React.ComponentType<{
   values: string[]; selectedIndex: number; accessibilityLabel?: string; fontStyle?: object; activeFontStyle?: object; style?: object; onChange: (e: { nativeEvent: { selectedSegmentIndex: number } }) => void;
 }>;
 
-export function Segmented<T extends string>({ value, options, onChange, label }: SegmentedProps<T>) {
+export function Segmented<V extends string>({ value, options, onChange, label }: SegmentedProps<V>) {
   const T = useTheme(), k = Math.min(T.scale, 1.35), size = (type('subhead').fontSize || 15) * k;
   return (
     <Native values={options.map(o => o.label)} selectedIndex={Math.max(0, options.findIndex(o => o.value === value))} accessibilityLabel={label}

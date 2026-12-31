@@ -24,13 +24,21 @@ export default function Account() {
   const [mode, setMode] = useState<Mode>(params.mode === 'apply' ? 'apply' : 'login');
   const [kind, setKind] = useState<Kind>(params.kind === 'shop' ? 'shop' : params.kind === 'workshop' || params.kind === 'trade' ? 'workshop' : 'retail');
   const [f, setF] = useState<F>({ phone: contact.phone || '', password: '', company: '', ssm_no: '', contact_name: contact.name || '', email: contact.email || '', address: contact.address || '', state: contact.state || 'Selangor' });
-  const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState(false);
+  const [err, setErr] = useState(''), [gaps, setGaps] = useState<(keyof F)[]>([]), [busy, setBusy] = useState(false), [done, setDone] = useState(false);
   const sign = mode === 'apply', business = kind !== 'retail';
   const refs = useRef<Partial<Record<keyof F, InputRef | null>>>({});
   const order = [...(sign && business ? ['company', 'ssm_no'] : []), ...(sign ? ['contact_name'] : []), 'phone', ...(sign ? ['email'] : []), ...(sign && business ? ['address'] : []), 'password'] as (keyof F)[];
 
+  // the server asks for the same fields
+  const open = (k: keyof F) => k === 'password' ? f.password.length < (sign ? 6 : 1) : k === 'phone' ? f.phone.replace(/[^\d+]/g, '').length < (sign ? 8 : 1) : (k === 'company' || k === 'contact_name') && !f[k].trim();
+  const fieldsText = t(!sign ? 'loginFields' : business ? 'applyFields' : 'applyFieldsMe');
+  const clear = () => { setErr(''); setGaps([]); };
+
   const submit = async () => {
     if (busy) return;
+    const missing = order.filter(open);
+    setGaps(missing);
+    if (missing.length) { warn(); setErr(fieldsText); refs.current[missing[0]]?.focus(); return; }
     setErr(''); setBusy(true);
     try {
       const r = await call<{ token: string; status: string; kind: Kind; name: string }>(sign ? '/api/app/trade/register' : '/api/app/trade/login', { body: sign ? { ...f, kind } : { phone: f.phone, password: f.password } });
@@ -39,13 +47,13 @@ export default function Account() {
       if (r.kind !== 'retail' && r.status === 'pending') setDone(true); else close();
     } catch (e) {
       const code = e instanceof ApiError ? e.code : '';
-      warn(); setErr(t(code === 'login' ? 'loginFailed' : code === 'exists' ? 'exists' : code === 'fields' ? 'applyFields' : 'offline'));
+      warn(); setErr(code === 'fields' ? fieldsText : t(code === 'login' ? 'loginFailed' : code === 'exists' ? 'exists' : 'offline'));
     } finally { setBusy(false); }
   };
 
   const field = (k: keyof F, label: string, p: Partial<React.ComponentProps<typeof Field>> = {}) => {
     const next = order[order.indexOf(k) + 1];
-    return <Field key={k} ref={r => { refs.current[k] = r; }} label={label} value={f[k]} onChangeText={v => { setErr(''); setF(x => ({ ...x, [k]: v })); }} autoCapitalize="words"
+    return <Field key={k} ref={r => { refs.current[k] = r; }} label={label} value={f[k]} error={gaps.includes(k)} onChangeText={v => { clear(); setF(x => ({ ...x, [k]: v })); }} autoCapitalize="words"
       returnKeyType={next ? 'next' : 'go'} submitBehavior={next ? 'submit' : 'blurAndSubmit'} onSubmitEditing={() => (next ? refs.current[next]?.focus() : submit())} {...p} />;
   };
   const FIELDS: Record<keyof F, () => React.ReactNode> = {
@@ -71,11 +79,11 @@ export default function Account() {
   return (
     <Page title={t(sign ? 'signUp' : 'login')} sheet>
       <Txt s="subhead" c="label2" style={{ marginHorizontal: S.xs, marginBottom: S.l }}>{t('accountSub')}</Txt>
-      <Segmented<Mode> value={mode} onChange={m => { setMode(m); setErr(''); }} label={t('account')} options={[{ value: 'login', label: t('login') }, { value: 'apply', label: t('signUp') }]} />
+      <Segmented<Mode> value={mode} onChange={m => { setMode(m); clear(); }} label={t('account')} options={[{ value: 'login', label: t('login') }, { value: 'apply', label: t('signUp') }]} />
       {sign ? (
         <Group note={t(business ? 'tradeNote' : 'retailNote')}>
           {(['retail', 'workshop', 'shop'] as Kind[]).map(k => (
-            <Row key={k} icon={k === 'retail' ? 'user' : k === 'workshop' ? 'car' : 'store'} title={t(k === 'retail' ? 'individual' : k === 'workshop' ? 'workshop' : 'partsShop')} sub={t(k === 'retail' ? 'retail' : 'trade')} check={kind === k} onPress={() => { tap(); setKind(k); setErr(''); }} />
+            <Row key={k} icon={k === 'retail' ? 'user' : k === 'workshop' ? 'car' : 'store'} title={t(k === 'retail' ? 'individual' : k === 'workshop' ? 'workshop' : 'partsShop')} sub={t(k === 'retail' ? 'retail' : 'trade')} check={kind === k} onPress={() => { tap(); setKind(k); clear(); }} />
           ))}
         </Group>
       ) : null}

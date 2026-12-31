@@ -9,10 +9,12 @@ import { Icon } from './Icon';
 import { Txt } from './Txt';
 import { Press } from './UI';
 
-/** The red button lies under the row; it is only drawn while the row is open, so no red shows at the round corners. */
+const WEB = Platform.OS === 'web';
+/** The red button lies under the row. It is only there while the row is open: no red at the round corners, and in a browser
+ * the Tab key and screen readers do not stop at a button that nobody can see (phones skip it because it is transparent). */
 function Remove({ progress, name, onPress }: { progress: SharedValue<number>; name: string; onPress: () => void }) {
   const T = useTheme(), { t } = useApp();
-  const shown = useAnimatedStyle(() => ({ opacity: progress.value > 0.01 ? 1 : 0 }));
+  const shown = useAnimatedStyle(() => { const open = progress.value > 0.01; return WEB ? { opacity: open ? 1 : 0, visibility: open ? 'visible' : 'hidden' } as object : { opacity: open ? 1 : 0 }; });
   return (
     <Animated.View style={[{ width: 92 }, shown]}>
       <Press onPress={onPress} accessibilityLabel={`${t('remove')}: ${name}`} dim={0.8} style={{ flex: 1, backgroundColor: T.C.accentFill, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
@@ -27,7 +29,7 @@ export function SwipeRow({ onRemove, name, children }: { onRemove: () => void; n
   const T = useTheme(), { t } = useApp();
   const row = useRef<React.ComponentRef<typeof View>>(null), dragged = useRef(false);
   useEffect(() => { // in a browser the end of a mouse drag also counts as a click: it must not open the product
-    const el = Platform.OS === 'web' ? (row.current as unknown as HTMLElement | null) : null;
+    const el = WEB ? (row.current as unknown as HTMLElement | null) : null;
     if (!el) return;
     const down = () => { dragged.current = false; }, click = (e: Event) => { if (dragged.current) { dragged.current = false; e.preventDefault(); e.stopPropagation(); } };
     el.addEventListener('pointerdown', down, true); el.addEventListener('click', click, true);

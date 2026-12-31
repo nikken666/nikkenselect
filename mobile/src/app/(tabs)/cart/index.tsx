@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -57,17 +57,21 @@ function Inner() {
   const [how, setHow] = useState<'pickup' | 'deliver'>('pickup');
   const [pickupId, setPickupId] = useState<number>(c.pickups[0]?.id ?? 0);
   const [pay, setPay] = useState<Pay>('pickup');
-  const [f, setF] = useState({ ...contact, note: '' });
   const [err, setErr] = useState<'' | 'needContact' | 'needAddress' | 'orderFailed'>('');
   const [busy, setBusy] = useState(false), [editing, setEditing] = useState(false);
   const nameR = useRef<InputRef>(null), phoneR = useRef<InputRef>(null), emailR = useRef<InputRef>(null), noteR = useRef<InputRef>(null), addressR = useRef<InputRef>(null);
-  const set = (k: keyof typeof f) => (v: string) => { setErr(''); setF(x => ({ ...x, [k]: v })); };
 
-  useEffect(() => { setF(x => ({ ...contact, ...x, name: x.name || contact.name, phone: x.phone || contact.phone })); }, [contact]);
-  useEffect(() => { // fill empty fields from the signed-in account
-    if (!acc) return;
-    setF(x => ({ ...x, name: x.name || (acc.kind !== 'retail' ? acc.company || acc.name : acc.name), phone: x.phone || acc.phone, email: x.email || acc.email, address: x.address || acc.address, state: x.state || acc.state || 'Selangor' }));
-  }, [acc]);
+  // what the customer typed wins; then the details of the last order on this phone; then the signed-in account
+  const [typed, setTyped] = useState<Partial<typeof contact & { note: string }>>({});
+  const f = {
+    name: typed.name ?? (contact.name || (acc && acc.kind !== 'retail' ? acc.company || acc.name : acc?.name) || ''),
+    phone: typed.phone ?? (contact.phone || acc?.phone || ''),
+    email: typed.email ?? (contact.email || acc?.email || ''),
+    address: typed.address ?? (contact.address || acc?.address || ''),
+    state: typed.state ?? ((!contact.address && acc?.state) || contact.state || 'Selangor'), // the state goes with the address it belongs to
+    note: typed.note ?? '',
+  };
+  const set = (k: keyof typeof f) => (v: string) => { setErr(''); setTyped(x => ({ ...x, [k]: v })); };
   const choose = (k: 'pickup' | 'deliver') => {
     tap(); setErr(''); setHow(k);
     const ok: Pay[] = k === 'pickup' ? ['pickup', 'whatsapp', 'online'] : ['whatsapp', 'cod', 'online'];
@@ -104,6 +108,7 @@ function Inner() {
       success();
       saveOrder({ no: r.no, t: r.token, total: r.total, at: new Date().toISOString() });
       clearCart();
+      setTyped({}); // the note belongs to this order only
       if (r.payUrl) await WebBrowser.openBrowserAsync(r.payUrl).catch(() => {});
       router.push({ pathname: '/order/[no]', params: { no: r.no, t: r.token, fresh: '1' } });
     } catch (e) {
