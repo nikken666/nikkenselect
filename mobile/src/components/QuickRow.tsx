@@ -1,71 +1,42 @@
 // Quick order row for workshops and parts shops: pick the side and set the quantity right in the list.
 import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { View } from 'react-native';
 import { Image } from 'expo-image';
-import { useApp } from '../lib/store';
+import { router } from 'expo-router';
 import type { Product } from '../lib/api';
-import { C, head } from '../lib/theme';
-import { rm } from '../lib/format';
-import { Icon } from './Icon';
-import { Press, tap } from './UI';
+import { thud } from '../lib/feel';
+import { useApp } from '../lib/store';
+import { R, round, S, useTheme } from '../lib/theme';
+import { Segmented } from './Segmented';
+import { Money, Txt } from './Txt';
+import { Button, Press, Stepper } from './UI';
 
-export function QuickRow({ p }: { p: Product }) {
-  const { t, name, cart, setLine } = useApp();
+export function QuickRow({ p }: { p: Product; inset?: number }) {
+  const T = useTheme(), { t, name, cart, setLine } = useApp();
   const [side, setSide] = useState<'L' | 'R' | 'LR'>('LR');
-  const sd = p.sided ? side : '';
+  const sd = p.sided ? side : '', pair = p.sided && side === 'LR';
   const qty = cart.find(l => l.id === p.id && l.side === sd)?.qty || 0;
-  const [draft, setDraft] = useState<string | null>(null);
-  const set = (q: number) => { tap(); setLine(p.id, sd, q); };
-  const unit = p.price * (p.sided && side === 'LR' ? 2 : 1);
+  const open = () => router.push(`/product/${p.id}`);
   return (
-    <View style={s.row}>
-      <Press onPress={() => router.push(`/product/${p.id}`)} style={s.th} accessibilityLabel={name(p)}>
-        <Image source={{ uri: p.image_url }} style={{ width: '86%', height: '86%' }} contentFit="contain" />
+    <View style={{ flexDirection: T.big ? 'column' : 'row', gap: S.m, padding: S.l }}>
+      <Press onPress={open} accessible={false} tabIndex={-1} style={[round(R.inner), { width: 76, height: 76, backgroundColor: T.C.photoIn, alignItems: 'center', justifyContent: 'center' }]}>
+        <Image source={{ uri: p.image_url }} style={{ width: '88%', height: '88%' }} contentFit="contain" />
       </Press>
-      <View style={{ flex: 1, gap: 6 }}>
-        <Press onPress={() => router.push(`/product/${p.id}`)}>
-          <Text style={{ fontSize: 14.5, fontWeight: '600', color: C.ink }} numberOfLines={2}>{name(p)}</Text>
-          <Text style={{ fontSize: 12, color: C.sub, marginTop: 2 }}>{p.sku}</Text>
+      <View style={{ flex: 1, gap: S.m }}>
+        <Press onPress={open} accessibilityLabel={`${name(p)}, ${p.sku}`}>
+          <Txt s="headline" lines={2}>{name(p)}</Txt>
+          <Txt s="footnote" c="label2">{p.sku}</Txt>
         </Press>
-        {p.sided ? (
-          <View style={s.seg}>
-            {(['L', 'R', 'LR'] as const).map(k => (
-              <Press key={k} onPress={() => { tap(); setSide(k); }} style={[s.segB, side === k && s.segOn]} accessibilityRole="radio" accessibilityState={{ checked: side === k }}>
-                <Text style={{ fontSize: 12.5, fontWeight: side === k ? '600' : '400', color: C.ink }}>{k === 'L' ? t('left') : k === 'R' ? t('right') : 'L+R'}</Text>
-              </Press>
-            ))}
+        {p.sided ? <Segmented value={side} onChange={setSide} label={t('side')} options={[{ value: 'L', label: t('left') }, { value: 'R', label: t('right') }, { value: 'LR', label: 'L+R' }]} /> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: S.s, minHeight: 40 }}>
+          <View>
+            <Money sen={p.price * (pair ? 2 : 1)} />
+            <Txt s="footnote" c="label2">{t(pair ? 'perPair' : 'perPiece')}</Txt>
           </View>
-        ) : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <Text style={head(17)}>{rm(unit)}<Text style={{ fontSize: 12, color: C.sub, fontWeight: '400' }}> {p.sided && side === 'LR' ? t('perPair') : t('perPiece')}</Text></Text>
-          {qty === 0 ? (
-            <Press onPress={() => set(1)} style={s.add} accessibilityRole="button" accessibilityLabel={`${t('addShort')} ${name(p)}`}>
-              <Icon name="plus" size={16} color="#fff" stroke={2.4} /><Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>{t('addShort')}</Text>
-            </Press>
-          ) : (
-            <View style={s.step}>
-              <Press onPress={() => set(qty - 1)} style={s.sb} accessibilityLabel="−"><Icon name={qty === 1 ? 'close' : 'minus'} size={16} stroke={2.2} /></Press>
-              <TextInput value={draft ?? String(qty)} onChangeText={v => setDraft(v.replace(/\D/g, '').slice(0, 3))} onFocus={() => setDraft(String(qty))}
-                onBlur={() => { if (draft !== null) setLine(p.id, sd, +draft || 0); setDraft(null); }} onSubmitEditing={() => { if (draft !== null) setLine(p.id, sd, +draft || 0); setDraft(null); }}
-                keyboardType="number-pad" returnKeyType="done" selectTextOnFocus style={s.qty} accessibilityLabel={t('qtyFor', { name: name(p) })} />
-              <Press onPress={() => set(qty + 1)} style={s.sb} accessibilityLabel="+"><Icon name="plus" size={16} stroke={2.2} /></Press>
-            </View>
-          )}
+          {qty ? <Stepper min={0} value={qty} name={name(p)} onChange={q => { setLine(p.id, sd, q); }} />
+            : <Button small kind="gray" icon="plus" label={t('addShort')} a11y={`${t('addToCart')}: ${name(p)}`} onPress={() => { thud(); setLine(p.id, sd, 1); }} />}
         </View>
       </View>
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 12, padding: 12, backgroundColor: C.card, borderRadius: 16, marginHorizontal: 16 },
-  th: { width: 76, height: 76, borderRadius: 12, backgroundColor: C.tile, alignItems: 'center', justifyContent: 'center' },
-  seg: { flexDirection: 'row', backgroundColor: C.tile, borderRadius: 9, padding: 2, alignSelf: 'flex-start' },
-  segB: { minWidth: 44, height: 30, paddingHorizontal: 8, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: C.card },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 40, paddingHorizontal: 14, borderRadius: 12, backgroundColor: C.red },
-  step: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 12, height: 40, backgroundColor: C.card },
-  sb: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  qty: { width: 44, height: 40, textAlign: 'center', fontSize: 16, fontWeight: '600', color: C.ink, padding: 0 },
-});

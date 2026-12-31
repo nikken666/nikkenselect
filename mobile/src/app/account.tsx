@@ -1,114 +1,89 @@
-// Log in or sign up. Individuals are active at once (retail prices); workshops / dealers wait for NIKKEN's approval (then trade prices).
-import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useApp } from '../lib/store';
-import { call, ApiError } from '../lib/api';
-import { C, head, jp } from '../lib/theme';
-import { JP } from '../lib/jp';
+// Log in or sign up, in a sheet. Individuals are active at once (retail prices); workshops and parts shops wait for
+// NIKKEN's approval and then see their own prices.
+import React, { useRef, useState } from 'react';
+import { View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { Icon } from '../components/Icon';
-import { Card, Press, Segmented, SkewButton } from '../components/UI';
+import { close, Page } from '../components/Page';
+import { Segmented } from '../components/Segmented';
+import { StateRow } from '../components/StateRow';
+import { Txt } from '../components/Txt';
+import { Button, Field, Group, Note, Row, type InputRef } from '../components/UI';
+import { ApiError, call } from '../lib/api';
+import { success, tap, warn } from '../lib/feel';
+import { useApp } from '../lib/store';
+import { S } from '../lib/theme';
 
 type Mode = 'login' | 'apply';
 type Kind = 'retail' | 'workshop' | 'shop';
+type F = { phone: string; password: string; company: string; ssm_no: string; contact_name: string; email: string; address: string; state: string };
 
 export default function Account() {
   const params = useLocalSearchParams<{ mode?: string; kind?: string }>();
   const { t, setToken, setContact, contact, catalog } = useApp();
-  const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>(params.mode === 'apply' ? 'apply' : 'login');
   const [kind, setKind] = useState<Kind>(params.kind === 'shop' ? 'shop' : params.kind === 'workshop' || params.kind === 'trade' ? 'workshop' : 'retail');
-  const business = kind !== 'retail';
-  const [f, setF] = useState({ phone: contact.phone || '', password: '', company: '', ssm_no: '', contact_name: contact.name || '', email: contact.email || '', address: contact.address || '', state: contact.state || 'Selangor' });
-  const [err, setErr] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState('');
-  const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
+  const [f, setF] = useState<F>({ phone: contact.phone || '', password: '', company: '', ssm_no: '', contact_name: contact.name || '', email: contact.email || '', address: contact.address || '', state: contact.state || 'Selangor' });
+  const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState(false);
+  const sign = mode === 'apply', business = kind !== 'retail';
+  const refs = useRef<Partial<Record<keyof F, InputRef | null>>>({});
+  const order = [...(sign && business ? ['company', 'ssm_no'] : []), ...(sign ? ['contact_name'] : []), 'phone', ...(sign ? ['email'] : []), ...(sign && business ? ['address'] : []), 'password'] as (keyof F)[];
 
   const submit = async () => {
+    if (busy) return;
     setErr(''); setBusy(true);
     try {
-      const r = await call<{ token: string; status: string; kind: Kind; name: string }>(mode === 'login' ? '/api/app/trade/login' : '/api/app/trade/register',
-        { body: mode === 'login' ? { phone: f.phone, password: f.password } : { ...f, kind } });
-      setToken(r.token);
-      if (mode === 'apply') setContact({ name: f.contact_name, phone: f.phone, email: f.email, address: f.address, state: f.state });
-      if (r.kind !== 'retail' && r.status === 'pending') setDone(t('applied')); else router.back();
+      const r = await call<{ token: string; status: string; kind: Kind; name: string }>(sign ? '/api/app/trade/register' : '/api/app/trade/login', { body: sign ? { ...f, kind } : { phone: f.phone, password: f.password } });
+      setToken(r.token); success();
+      if (sign) setContact({ name: f.contact_name, phone: f.phone, email: f.email, address: f.address, state: f.state });
+      if (r.kind !== 'retail' && r.status === 'pending') setDone(true); else close();
     } catch (e) {
       const code = e instanceof ApiError ? e.code : '';
-      setErr(code === 'login' ? t('loginFailed') : code === 'exists' ? t('exists') : code === 'fields' ? t('applyFields') : t('offline'));
+      warn(); setErr(t(code === 'login' ? 'loginFailed' : code === 'exists' ? 'exists' : code === 'fields' ? 'applyFields' : 'offline'));
     } finally { setBusy(false); }
   };
 
-  const field = (k: keyof typeof f, label: string, kb?: 'phone-pad' | 'email-address', secure?: boolean) => (
-    <TextInput value={f[k]} onChangeText={set(k)} placeholder={label} placeholderTextColor={C.faint} style={s.input} keyboardType={kb} secureTextEntry={secure}
-      autoCapitalize={kb || secure ? 'none' : 'words'} autoComplete={secure ? (mode === 'login' ? 'current-password' : 'new-password') : kb === 'phone-pad' ? 'tel' : kb === 'email-address' ? 'email' : undefined} />
-  );
+  const field = (k: keyof F, label: string, p: Partial<React.ComponentProps<typeof Field>> = {}) => {
+    const next = order[order.indexOf(k) + 1];
+    return <Field key={k} ref={r => { refs.current[k] = r; }} label={label} value={f[k]} onChangeText={v => { setErr(''); setF(x => ({ ...x, [k]: v })); }} autoCapitalize="words"
+      returnKeyType={next ? 'next' : 'go'} submitBehavior={next ? 'submit' : 'blurAndSubmit'} onSubmitEditing={() => (next ? refs.current[next]?.focus() : submit())} {...p} />;
+  };
+  const FIELDS: Record<keyof F, () => React.ReactNode> = {
+    company: () => field('company', t('company'), { autoComplete: 'organization', textContentType: 'organizationName' }),
+    ssm_no: () => field('ssm_no', t('ssm'), { autoCapitalize: 'characters' }),
+    contact_name: () => field('contact_name', t(business ? 'contactPerson' : 'yourName'), { autoComplete: 'name', textContentType: 'name' }),
+    phone: () => field('phone', t('phone'), { keyboardType: 'phone-pad', autoCapitalize: 'none', autoComplete: 'tel', textContentType: sign ? 'telephoneNumber' : 'username' }),
+    email: () => field('email', t('email'), { keyboardType: 'email-address', autoCapitalize: 'none', autoComplete: 'email', textContentType: 'emailAddress' }),
+    address: () => field('address', t('shopAddress'), { autoComplete: 'street-address', textContentType: 'fullStreetAddress' }),
+    state: () => (catalog ? <StateRow key="state" value={f.state} states={catalog.states} onChange={state => setF(x => ({ ...x, state }))} /> : null),
+    password: () => field('password', t('password'), { secureTextEntry: true, autoCapitalize: 'none', autoComplete: sign ? 'new-password' : 'current-password', textContentType: sign ? 'newPassword' : 'password' }),
+  };
 
+  if (done) return (
+    <Page title={t('account')} sheet>
+      <View style={{ alignItems: 'center', gap: S.l, paddingVertical: 56 }}>
+        <Icon name="okFill" size={56} c="ok" />
+        <Txt s="title3" center style={{ maxWidth: 420 }}>{t('applied')}</Txt>
+        <Button label={t('done')} onPress={close} style={{ minWidth: 200, marginTop: S.s }} />
+      </View>
+    </Page>
+  );
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 12, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
-        <View style={s.head}>
-          <View style={{ flex: 1 }}><Text style={head(32)}>{t('accountTitle')}</Text><Text style={[jp(11.5), { marginTop: 4 }]}>{JP.account}</Text></View>
-          <Press onPress={() => router.back()} style={s.close} accessibilityLabel="Close"><Icon name="close" size={18} stroke={2} /></Press>
-        </View>
-        <Text style={{ marginHorizontal: 18, marginTop: 8, color: C.sub, fontSize: 13.5, lineHeight: 19 }}>{t('accountSub')}</Text>
-        {done ? (
-          <Card style={{ margin: 16, padding: 18, gap: 14 }}>
-            <Text style={{ fontSize: 15, lineHeight: 21, color: C.ink }}>{done}</Text>
-            <SkewButton label={t('done')} color={C.ink} height={44} onPress={() => router.back()} />
-          </Card>
-        ) : <>
-          <Segmented<Mode> value={mode} onChange={m => { setMode(m); setErr(''); }} style={{ marginHorizontal: 16, marginTop: 16 }} options={[{ value: 'login', label: t('login') }, { value: 'apply', label: t('signUp') }]} />
-          {mode === 'apply' ? <>
-            <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 12 }}>
-              {(['retail', 'workshop', 'shop'] as Kind[]).map(k => (
-                <Press key={k} onPress={() => setKind(k)} style={[s.kind, kind === k && s.kindOn]} accessibilityRole="radio" accessibilityState={{ checked: kind === k }}>
-                  <Icon name={k === 'retail' ? 'user' : k === 'workshop' ? 'car' : 'store'} size={20} stroke={1.8} />
-                  <Text style={[head(15, C.ink, 0.4), { marginTop: 6 }]} numberOfLines={1}>{k === 'retail' ? t('individual') : k === 'workshop' ? t('workshop') : t('partsShop')}</Text>
-                  <Text style={{ fontSize: 11.5, color: C.sub, marginTop: 3 }} numberOfLines={2}>{k === 'retail' ? t('retail') : t('trade')}</Text>
-                  {kind === k ? <View style={s.tick}><Icon name="check" size={13} color="#fff" stroke={2.8} /></View> : null}
-                </Press>
-              ))}
-            </View>
-            <Text style={{ marginHorizontal: 18, marginTop: 8, fontSize: 12.5, color: C.sub }}>{kind === 'retail' ? t('retailNote') : t('tradeNote')}</Text>
-          </> : null}
-          <Card style={{ marginHorizontal: 16, marginTop: 12 }}>
-            {mode === 'apply' && business ? <>
-              {field('company', t('company'))}<View style={s.line} />
-              {field('ssm_no', t('ssm'))}<View style={s.line} />
-            </> : null}
-            {mode === 'apply' ? <>
-              {field('contact_name', business ? t('contactPerson') : t('yourName'))}<View style={s.line} />
-            </> : null}
-            {field('phone', t('phone'), 'phone-pad')}<View style={s.line} />
-            {mode === 'apply' ? <>{field('email', t('email'), 'email-address')}<View style={s.line} /></> : null}
-            {mode === 'apply' && business ? <>{field('address', t('shopAddress'))}<View style={s.line} /></> : null}
-            {field('password', t('password'), undefined, true)}
-          </Card>
-          {mode === 'apply' && business && catalog ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, marginTop: 10 }}>
-              {catalog.states.map(st => (
-                <Press key={st} onPress={() => setF({ ...f, state: st })} style={[s.chip, f.state === st && s.chipOn]}><Text style={head(13.5, f.state === st ? '#fff' : C.sub, 0.6)}>{st}</Text></Press>
-              ))}
-            </ScrollView>
-          ) : null}
-          {err ? <Text style={{ color: C.red, marginHorizontal: 18, marginTop: 12 }}>{err}</Text> : null}
-          <SkewButton label={busy ? '…' : mode === 'login' ? t('login') : t('signUp')} disabled={busy} onPress={submit} style={{ marginHorizontal: 12, marginTop: 16 }} />
-        </>}
-      </ScrollView>
-    </KeyboardAvoidingView>
+    <Page title={t(sign ? 'signUp' : 'login')} sheet>
+      <Txt s="subhead" c="label2" style={{ marginHorizontal: S.xs, marginBottom: S.l }}>{t('accountSub')}</Txt>
+      <Segmented<Mode> value={mode} onChange={m => { setMode(m); setErr(''); }} label={t('account')} options={[{ value: 'login', label: t('login') }, { value: 'apply', label: t('signUp') }]} />
+      {sign ? (
+        <Group note={t(business ? 'tradeNote' : 'retailNote')}>
+          {(['retail', 'workshop', 'shop'] as Kind[]).map(k => (
+            <Row key={k} icon={k === 'retail' ? 'user' : k === 'workshop' ? 'car' : 'store'} title={t(k === 'retail' ? 'individual' : k === 'workshop' ? 'workshop' : 'partsShop')} sub={t(k === 'retail' ? 'retail' : 'trade')} check={kind === k} onPress={() => { tap(); setKind(k); setErr(''); }} />
+          ))}
+        </Group>
+      ) : null}
+      <Group>
+        {order.flatMap(k => (k === 'address' ? [FIELDS.address(), FIELDS.state()] : [FIELDS[k]()]))}
+      </Group>
+      {err ? <Note tone="red" icon="warnFill" text={err} /> : null}
+      <Button label={t(sign ? 'signUp' : 'login')} busy={busy} onPress={submit} style={{ marginTop: S.xxl }} />
+    </Page>
   );
 }
-
-const s = StyleSheet.create({
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 18, gap: 12 },
-  close: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
-  input: { fontSize: 15, color: C.ink, paddingHorizontal: 14, paddingVertical: 13 },
-  line: { height: StyleSheet.hairlineWidth, backgroundColor: C.line },
-  kind: { flex: 1, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', borderRadius: 14, padding: 10, overflow: 'hidden', minHeight: 92 },
-  kindOn: { borderWidth: 2, borderColor: C.ink },
-  tick: { position: 'absolute', right: 0, top: 0, width: 24, height: 22, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', borderBottomLeftRadius: 10 },
-  chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, justifyContent: 'center' },
-  chipOn: { backgroundColor: C.ink, borderColor: C.ink },
-});

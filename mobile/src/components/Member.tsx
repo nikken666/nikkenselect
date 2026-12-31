@@ -1,51 +1,44 @@
-// Membership card: tier stamp, points, progress to the next tier.
+// Membership card: tier stamp, points, progress to the next tier. Brand artwork, the same in light and dark.
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Membership } from '../lib/api';
-import { useApp } from '../lib/store';
-import { C, F, head, jp } from '../lib/theme';
+import { Text, View } from 'react-native';
+import type { Membership } from '../lib/api';
 import { JP } from '../lib/jp';
-import { Stripes } from './Brand';
+import { useApp } from '../lib/store';
+import { F, R, round, S, useTheme } from '../lib/theme';
+import { RED, Stripes } from './Brand';
+import { Txt } from './Txt';
 
-export function TierStamp({ mark, size = 54, color = C.red }: { mark: string; size?: number; color?: string }) {
+export function TierStamp({ mark, size = 54, color }: { mark: string; size?: number; color: string }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.12, borderWidth: Math.max(1.5, size / 26), borderColor: color, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }] }}>
-      <Text style={{ fontFamily: F.mincho, fontSize: size * (mark.length > 1 ? 0.34 : 0.5), color, includeFontPadding: false }}>{mark || '会員'}</Text>
+    <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden style={{ width: size, height: size, borderRadius: size * 0.12, borderWidth: Math.max(1.5, size / 26), borderColor: color, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }] }}>
+      <Text allowFontScaling={false} style={{ fontFamily: F.mincho, fontSize: size * (mark.length > 1 ? 0.34 : 0.5), color, includeFontPadding: false }}>{mark || JP.member}</Text>
     </View>
   );
 }
 
 export function MemberCard({ m }: { m: Membership }) {
-  const { t } = useApp();
+  const T = useTheme(), { t } = useApp();
   const from = m.tier?.min_points ?? 0, to = m.next?.min_points ?? from;
   const progress = m.next ? Math.min(1, Math.max(0, (m.points - from) / Math.max(1, to - from))) : 1;
   return (
-    <View style={s.card}>
-      <Stripes style={{ right: -36, top: -40 }} height={240} scale={0.9} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <View style={s.stampBg}><TierStamp mark={m.tier?.mark || JP.member} size={56} /></View>
-        <View style={{ flex: 1 }}>
-          <Text style={[jp(10.5, '#C9CCD1'), { letterSpacing: 2 }]}>{JP.rank}</Text>
-          <Text style={head(28, '#fff')}>{m.tier?.name || t('membership')}</Text>
-          {m.pct ? <Text style={head(14, '#fff', 1)}>{t('tierOff', { pct: m.pct })}</Text> : null}
+    <View style={[round(R.group), { backgroundColor: T.C.card, padding: S.xl, overflow: 'hidden' }, T.contrast && { borderWidth: 1, borderColor: T.C.edge }]}>
+      <Stripes style={{ right: -46, top: -40 }} height={420} scale={0.8} ink="#FFFFFF" />
+      {/* the stripes lean: beside the stamp they only touch the edge, further down they need more room */}
+      <View style={T.big ? { gap: S.m, paddingRight: 56 } : { flexDirection: 'row', alignItems: 'center', gap: S.l, paddingRight: S.l }}>
+        <View style={[round(R.inner), { alignSelf: 'flex-start', backgroundColor: '#FFFFFF', padding: 6 }]}><TierStamp mark={m.tier?.mark || JP.member} size={52} color={RED} /></View>
+        <View style={T.big ? undefined : { flex: 1 }}>
+          <Txt s="title1" color="#FFFFFF" lines={2}>{m.tier?.name || t('membership')}</Txt>
+          {m.pct ? <Txt s="subhead" color="#FFFFFF">{t('tierOff', { pct: m.pct })}</Txt> : null}
         </View>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 16 }}>
-        <Text style={{ fontFamily: F.head, fontSize: 34, color: '#fff' }}>{m.points.toLocaleString('en-MY')}</Text>
-        <Text style={head(13, '#C9CCD1', 1)}>{t('points')}</Text>
-        <Text style={[jp(10, '#9EA1A6'), { marginLeft: 4 }]}>{JP.points}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: S.s, marginTop: S.l }}>
+        <Text style={{ fontFamily: F.head, fontSize: 36, color: '#FFFFFF' }} maxFontSizeMultiplier={1.6}>{m.points.toLocaleString('en-MY')}</Text>
+        <Txt s="subhead" color="#FFFFFF">{t('points')}</Txt>
       </View>
-      <View style={s.track}><View style={[s.fill, { width: `${Math.round(progress * 100)}%` }]} /></View>
-      <Text style={{ color: '#D9DBDF', fontSize: 12.5, marginTop: 8 }}>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.24)', marginTop: S.s, marginRight: 84, overflow: 'hidden' }}><View style={{ height: 6, borderRadius: 3, backgroundColor: '#FFFFFF', width: `${Math.round(progress * 100)}%` }} /></View>
+      <Txt s="footnote" color="#FFFFFF" style={{ marginTop: 10, marginRight: 84 }}>
         {m.next ? t('toNext', { pts: (m.next.min_points - m.points).toLocaleString('en-MY'), tier: m.next.name, pct: m.next.discount_pct }) : t('topTier')}
-      </Text>
+      </Txt>
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  card: { marginHorizontal: 16, marginTop: 14, borderRadius: 20, backgroundColor: C.ink, padding: 18, overflow: 'hidden' },
-  stampBg: { backgroundColor: '#fff', borderRadius: 12, padding: 6 },
-  track: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)', marginTop: 10, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3, backgroundColor: C.red },
-});

@@ -1,27 +1,38 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Linking, Platform, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { Linking, Platform, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { useApp } from '../lib/store';
-import { ApiError, OrderDetail, uploadReceipt } from '../lib/api';
-import { pickReceipt } from '../lib/receipt';
-import { C, head, jp } from '../lib/theme';
-import { JP } from '../lib/jp';
+import { Image } from 'expo-image';
+import { ApiError, uploadReceipt, type OrderDetail } from '../lib/api';
+import { success, tap, warn } from '../lib/feel';
 import { rm } from '../lib/format';
+import { pickReceipt } from '../lib/receipt';
+import { useApp } from '../lib/store';
+import { R, round, S, useTheme } from '../lib/theme';
 import { Icon } from './Icon';
-import { Card, Press, SkewButton, tap, thud } from './UI';
+import { Txt } from './Txt';
+import { Button, Group, Press } from './UI';
 
 const isPdf = (u: string) => /\.pdf($|\?)/i.test(u);
 
-/** Bank transfer for an order: 01 transfer (bank details + DuitNow QR), 02 upload the receipt. Staff then mark it paid. */
+function Step({ n, title, sub, children }: { n: number; title: string; sub?: string; children?: React.ReactNode; inset?: number }) {
+  const T = useTheme();
+  return (
+    <View style={{ flexDirection: T.big ? 'column' : 'row', gap: S.m, padding: S.l }}>
+      <View style={{ minWidth: 28, height: 28, borderRadius: 14, alignSelf: 'flex-start', backgroundColor: T.C.fill, alignItems: 'center', justifyContent: 'center' }}><Txt s="subhead" w="700" num maxFontSizeMultiplier={1.2}>{n}</Txt></View>
+      <View style={{ flex: T.big ? undefined : 1, gap: S.xs }}>
+        <Txt s="headline" style={{ minHeight: 26, paddingTop: 2 }}>{title}</Txt>
+        {sub ? <Txt s="subhead" c="label2">{sub}</Txt> : null}
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/** Bank transfer for an order: 1 transfer (bank details + DuitNow QR), 2 upload the receipt. Staff then mark it paid. */
 export function BankPay({ o, no, tok, onUploaded }: { o: OrderDetail; no: string; tok: string; onUploaded: () => Promise<void> | void }) {
-  const { t } = useApp();
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  const [copied, setCopied] = useState(false);
-  const [local, setLocal] = useState('');
-  const amt = rm(o.total);
-  const receipt = o.receipt_url || local;
+  const T = useTheme(), { t } = useApp();
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [copied, setCopied] = useState(false), [local, setLocal] = useState('');
+  const amt = rm(o.total), receipt = o.receipt_url || local;
 
   const upload = async (from: 'library' | 'camera') => {
     tap(); setErr('');
@@ -31,102 +42,51 @@ export function BankPay({ o, no, tok, onUploaded }: { o: OrderDetail; no: string
       if (!p) return;
       setBusy(true);
       await uploadReceipt(no, tok, p.base64);
-      setLocal(p.uri); thud();
+      setLocal(p.uri); success();
       await onUploaded();
     } catch (e) {
       const code = e instanceof ApiError ? e.code : '';
-      setErr(code === 'too_big' ? t('tooBig') : code === 'bad_type' ? t('badType') : t('uploadFailed'));
+      warn(); setErr(t(code === 'too_big' ? 'tooBig' : code === 'bad_type' ? 'badType' : 'uploadFailed'));
     } finally { setBusy(false); }
   };
-
-  const copy = async () => {
-    await Clipboard.setStringAsync(`${o.bankDetails}\n${t('reference')}: ${no}\n${amt}`).catch(() => {});
-    setCopied(true); setTimeout(() => setCopied(false), 1500);
-  };
+  const copy = async () => { await Clipboard.setStringAsync(`${o.bankDetails}\n${t('reference')}: ${no}\n${amt.replace('\u00a0', ' ')}`).catch(() => {}); tap(); setCopied(true); };
 
   return (
-    <Card style={{ marginHorizontal: 16, marginTop: 12, padding: 16 }}>
-      <View style={s.headRow}>
-        <Icon name="bank" size={19} /><Text style={head(16, C.ink, 1)}>{t('payTitle')}</Text><Text style={jp(10.5)}>{JP.transfer}</Text>
-      </View>
-
-      <View style={s.step}>
-        <Text style={s.no}>01</Text>
-        <View style={{ flex: 1 }}>
-          <Text style={head(17, C.ink, 0.6)}>{t('transferAmt', { amt })}</Text>
-          <Text style={s.sub}>{t('refHint', { no })}</Text>
-          {o.bankDetails ? <>
-            <Text selectable style={s.bank}>{o.bankDetails}</Text>
-            <Press onPress={copy} style={s.link} accessibilityRole="button">
-              <Icon name={copied ? 'check' : 'copy'} size={15} color={C.red} stroke={2} /><Text style={head(13.5, C.red, 0.8)}>{copied ? t('copied') : t('copyBank')}</Text>
-            </Press>
-          </> : null}
-          {o.duitnow ? (
-            <View style={s.qrBox}>
-              <View style={s.qrTag}><Icon name="qr" size={14} color="#fff" stroke={1.9} /><Text style={head(12.5, '#fff', 1)}>{t('duitnow')}</Text></View>
-              <Image source={{ uri: o.duitnow.qr }} style={s.qr} contentFit="contain" accessibilityLabel={t('duitnow')} />
-              {o.duitnow.name ? <Text style={[head(13.5, C.ink, 0.8), { textAlign: 'center' }]}>{o.duitnow.name}</Text> : null}
-              <Text style={[s.sub, { textAlign: 'center', marginTop: 6 }]}>{t('qrHint', { amt })}</Text>
-            </View>
-          ) : null}
-        </View>
-      </View>
-
-      <View style={[s.step, s.stepLine]}>
-        <Text style={s.no}>02</Text>
-        <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <Text style={head(17, C.ink, 0.6)}>{t('uploadReceipt')}</Text><Text style={jp(10)}>{JP.slip}</Text>
+    <Group title={t('payTitle')}>
+      <Step n={1} title={t('transferAmt', { amt })} sub={t('refHint', { no })}>
+        {o.bankDetails ? <>
+          <Txt selectable num style={{ marginTop: S.s }}>{o.bankDetails}</Txt>
+          <Button small kind="gray" icon={copied ? 'check' : 'copy'} label={t(copied ? 'copied' : 'copyBank')} onPress={copy} style={{ alignSelf: 'flex-start', marginTop: S.s }} />
+        </> : null}
+        {o.duitnow ? (
+          <View style={{ marginTop: S.m, gap: S.s }}>
+            {/* a QR code must stay dark on white to be read, also in dark mode */}
+            <View style={[round(R.inner), { alignSelf: 'flex-start', backgroundColor: '#FFFFFF', padding: S.m }]}><Image source={{ uri: o.duitnow.qr }} style={{ width: 200, height: 200 }} contentFit="contain" accessibilityLabel={t('duitnow')} /></View>
+            <Txt s="headline">{[t('duitnow'), o.duitnow.name].filter(Boolean).join(' · ')}</Txt>
+            <Txt s="subhead" c="label2">{t('qrHint', { amt })}</Txt>
           </View>
-          {receipt ? (
-            <View style={s.done}>
-              <Press onPress={() => o.receipt_url && Linking.openURL(o.receipt_url).catch(() => {})} style={s.thumb} accessibilityLabel={t('receiptReceived')}>
-                {isPdf(receipt) ? <Icon name="receipt" size={26} /> : <Image source={{ uri: receipt }} style={StyleSheet.absoluteFill} contentFit="cover" />}
-              </Press>
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <View style={s.ok}><Icon name="check" size={11} color="#fff" stroke={3} /></View>
-                  <Text style={head(15, C.ok, 0.8)}>{t('receiptReceived')}</Text>
-                </View>
-                <Text style={[s.sub, { marginTop: 4 }]}>{t('receiptSub')}</Text>
-                {busy ? <ActivityIndicator color={C.red} style={{ alignSelf: 'flex-start', marginTop: 8 }} /> :
-                  <Press onPress={() => upload('library')} style={[s.link, { marginTop: 6 }]} accessibilityRole="button"><Text style={head(13, C.sub, 0.8)}>{t('replaceReceipt')}</Text></Press>}
-              </View>
+        ) : null}
+      </Step>
+      <Step n={2} title={t('uploadReceipt')} sub={receipt ? undefined : t('uploadSub')}>
+        {receipt ? (
+          <View style={{ flexDirection: 'row', gap: S.m, marginTop: S.xs }}>
+            <Press onPress={() => { if (o.receipt_url) Linking.openURL(o.receipt_url).catch(() => {}); }} accessibilityRole="imagebutton" accessibilityLabel={t('receiptReceived')} style={[round(R.small), { width: 58, height: 76, backgroundColor: T.C.photoIn, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }]}>
+              {isPdf(receipt) ? <Icon name="receipt" size={26} fixed /> : <Image source={{ uri: receipt }} style={{ width: 58, height: 76 }} contentFit="cover" />}
+            </Press>
+            <View style={{ flex: 1, gap: S.xs }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="okFill" size={18} c="ok" /><Txt s="subhead" w="600" c="ok" style={{ flex: 1 }}>{t('receiptReceived')}</Txt></View>
+              <Txt s="subhead" c="label2">{t('receiptSub')}</Txt>
+              <Button small kind="gray" busy={busy} label={t(busy ? 'uploading' : 'replaceReceipt')} onPress={() => upload('library')} style={{ alignSelf: 'flex-start', marginTop: S.xs }} />
             </View>
-          ) : (
-            <>
-              <Text style={s.sub}>{t('uploadSub')}</Text>
-              {busy ? (
-                <View style={s.busy}><ActivityIndicator color={C.red} /><Text style={head(14, C.sub, 1)}>{t('uploading')}</Text></View>
-              ) : (
-                <View style={{ flexDirection: 'row', gap: 4, marginTop: 12, marginLeft: -6 }}>
-                  <SkewButton label={t('chooseShot')} height={46} style={{ flex: 1 }} icon={<Icon name="image" size={17} color="#fff" stroke={1.9} />} onPress={() => upload('library')} />
-                  {Platform.OS !== 'web' ? <SkewButton label={t('takePhoto')} height={46} color={C.ink} style={{ flex: 1 }} icon={<Icon name="camera" size={17} color="#fff" stroke={1.9} />} onPress={() => upload('camera')} /> : null}
-                </View>
-              )}
-            </>
-          )}
-          {err ? <Text style={s.err}>{err}</Text> : null}
-        </View>
-      </View>
-    </Card>
+          </View>
+        ) : (
+          <View style={{ gap: S.s, marginTop: S.s }}>
+            <Button icon="image" busy={busy} label={t(busy ? 'uploading' : 'chooseShot')} onPress={() => upload('library')} />
+            {Platform.OS !== 'web' ? <Button kind="gray" icon="camera" disabled={busy} label={t('takePhoto')} onPress={() => upload('camera')} /> : null}
+          </View>
+        )}
+        {err ? <View accessibilityLiveRegion="assertive" style={{ flexDirection: 'row', gap: 6, marginTop: S.xs }}><Icon name="warnFill" size={18} c="accent" /><Txt s="subhead" c="accent" style={{ flex: 1 }}>{err}</Txt></View> : null}
+      </Step>
+    </Group>
   );
 }
-
-const s = StyleSheet.create({
-  headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  step: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  stepLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line, paddingTop: 14 },
-  no: { ...head(24, C.red, 0), width: 32, marginTop: -2 },
-  sub: { fontSize: 12.5, lineHeight: 18, color: C.sub, marginTop: 3 },
-  bank: { marginTop: 10, fontSize: 14, lineHeight: 21, color: C.ink, backgroundColor: C.paper, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, overflow: 'hidden' },
-  link: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 8 },
-  qrBox: { marginTop: 8, alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingTop: 30, paddingBottom: 12, paddingHorizontal: 12, overflow: 'hidden' },
-  qrTag: { position: 'absolute', top: 0, left: 0, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: C.red, paddingHorizontal: 10, paddingVertical: 5, borderBottomRightRadius: 10 },
-  qr: { width: 200, height: 200, backgroundColor: '#fff', marginBottom: 8 },
-  done: { flexDirection: 'row', gap: 12, marginTop: 10, backgroundColor: C.okBg, borderRadius: 12, padding: 10 },
-  thumb: { width: 58, height: 76, borderRadius: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  ok: { width: 18, height: 18, borderRadius: 9, backgroundColor: C.ok, alignItems: 'center', justifyContent: 'center' },
-  busy: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, height: 46 },
-  err: { color: C.red, fontSize: 13, marginTop: 8 },
-});

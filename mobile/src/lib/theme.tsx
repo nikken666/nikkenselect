@@ -10,7 +10,6 @@ import { systemColors } from './system';
 
 export type ColorName = keyof Palette;
 export type Theme = {
-  /** cache key for makeStyles */ key: string;
   dark: boolean;
   /** Increase Contrast */ contrast: boolean;
   /** Reduce Transparency */ opaque: boolean;
@@ -40,13 +39,17 @@ export type TypeName = keyof typeof TYPE;
 
 /** On the web, text follows the size set in the browser; the phone apps scale text themselves. */
 const webScale = Platform.OS === 'web' && typeof document !== 'undefined' ? Math.max(0.8, parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1) : 1;
-/** A text style for places that take a style instead of <Txt>, such as text fields. */
-export const type = (s: TypeName, weight?: TextStyle['fontWeight']): TextStyle =>
-  ({ fontSize: TYPE[s][0] * webScale, lineHeight: TYPE[s][1] * webScale, fontWeight: weight || TYPE[s][2] });
+// titles grow less than body text, as in Apple's table of text sizes
+const GROW: Partial<Record<TypeName, number>> = { large: 0.36, title1: 0.5, title2: 0.73, title3: 0.83 };
+/** A text style for places that take a style instead of <Txt>, such as text fields. `max` limits the growth on the web. */
+export const type = (s: TypeName, weight?: TextStyle['fontWeight'], max = 9): TextStyle => {
+  const k = Math.min(1 + (webScale - 1) * (webScale > 1 ? GROW[s] ?? 1 : 1), max);
+  return { fontSize: TYPE[s][0] * k, lineHeight: TYPE[s][1] * k, fontWeight: weight || TYPE[s][2] };
+};
 
 const build = (dark: boolean, contrast: boolean, opaque: boolean, still: boolean, scale: number, sheet: boolean): Theme => {
   const name = paletteFor(dark, contrast, sheet), hex = PALETTES[name];
-  return { key: `${name}${scale >= 1.35 ? '+' : ''}`, dark, contrast, opaque, still, scale, big: scale >= 1.35, hex, C: systemColors ? { ...hex, ...systemColors } : hex };
+  return { dark, contrast, opaque, still, scale, big: scale >= 1.35, hex, C: systemColors ? { ...hex, ...systemColors } : hex };
 };
 
 const Ctx = createContext<Theme>(build(false, false, false, false, 1, false));
@@ -69,17 +72,6 @@ export function SheetLook({ children }: { children: React.ReactNode }) {
   return <Ctx.Provider value={T}>{children}</Ctx.Provider>;
 }
 
-/** Styles that depend on the look: `const useS = makeStyles(T => ({ … }))`, then `const s = useS()` in the component. */
-export function makeStyles<N extends StyleSheet.NamedStyles<N>>(f: (T: Theme) => N) {
-  const cache = new Map<string, N>();
-  return (): N => {
-    const T = useTheme();
-    let s = cache.get(T.key);
-    if (!s) { s = StyleSheet.create(f(T)) as N; cache.set(T.key, s); }
-    return s;
-  };
-}
-
 export const hairline = StyleSheet.hairlineWidth;
 
 // ---- brand lettering: only in artwork (home banner, member card, order stamp), never in controls or body text ----
@@ -89,5 +81,6 @@ export const FONT_FILES = {
   [F.headBold]: require('../../assets/fonts/BarlowCondensed-BoldItalic.ttf'),
   [F.mincho]: require('../../assets/fonts/ShipporiMincho-ExtraBold.ttf'),
 };
-/** Italic condensed capitals of the brand, for the home banner. */
-export const brandHead = (size: number, color: string, ls = 0.2): TextStyle => ({ fontFamily: F.head, fontSize: size, color, letterSpacing: ls, textTransform: 'uppercase', includeFontPadding: false });
+/** Italic condensed capitals of the brand, for the home banner. The font has no Chinese: there the system font is used, heavy. */
+export const brandHead = (size: number, color: string, ls = 0.2, chinese = false): TextStyle =>
+  ({ ...(chinese ? { fontWeight: '800' as const } : { fontFamily: F.head }), fontSize: size, color, letterSpacing: ls, textTransform: 'uppercase', includeFontPadding: false });

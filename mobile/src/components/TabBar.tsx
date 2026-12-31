@@ -1,45 +1,44 @@
-// Tab bar: A's translucent white bar, B's slanted red indicator and italic labels.
+// Tab bar of the browser preview: a floating glass capsule like the one of iOS 26. The phone apps use the system's tab bar.
 import React from 'react';
-import { CAR_PICKER } from '../lib/features';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import { CAR_PICKER } from '../lib/features';
 import { useApp } from '../lib/store';
-import { C, head, sk, APPLE } from '../lib/theme';
-import { Icon } from './Icon';
-import { tap } from './UI';
+import { R, round, S, useTheme } from '../lib/theme';
+import { Glass } from './Glass';
+import { Icon, type IconName } from './Icon';
+import { Txt } from './Txt';
 
-const ICON: Record<string, string> = { index: 'home', parts: 'grid', garage: 'car', cart: 'bag', me: 'user' };
-const LABEL: Record<string, 'tHome' | 'tParts' | 'tGarage' | 'tCart' | 'tMe'> = { index: 'tHome', parts: 'tParts', garage: 'tGarage', cart: 'tCart', me: 'tMe' };
+export const TAB_H = 62;
+export const tabGap = (inset: number) => Math.max(inset - 8, S.m);
+
+const TABS: Record<string, { icon: IconName; label: 'tHome' | 'tParts' | 'tGarage' | 'tCart' | 'tMe' }> = {
+  '(home)': { icon: 'home', label: 'tHome' }, parts: { icon: 'grid', label: 'tParts' }, garage: { icon: 'car', label: 'tGarage' }, cart: { icon: 'bag', label: 'tCart' }, me: { icon: 'user', label: 'tMe' },
+};
 
 export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
-  const { t, cart, biz } = useApp();
+  const T = useTheme(), { t, cart, biz } = useApp();
   const count = cart.reduce((a, l) => a + l.qty, 0);
   return (
-    <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-      {state.routes.map((route, i) => {
-        if (route.name === 'garage' && !biz && !CAR_PICKER) return null; // no car picker for customers for now
-        const focused = i === state.index;
-        const onPress = () => {
-          const ev = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (!focused && !ev.defaultPrevented) { tap(); navigateToTab(route.key); }
-        };
-        return (
-          <Pressable key={route.key} onPress={onPress} style={s.tab} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={biz && route.name === 'garage' ? t('tCars') : t(LABEL[route.name] || 'tHome')}>
-            {focused && !APPLE ? <View style={s.ind} /> : null}
-            <Icon name={ICON[route.name] || 'grid'} size={25} color={focused ? C.red : C.faint} stroke={focused ? 1.9 : 1.6} />
-            <Text style={[head(11.5, focused ? C.ink : C.faint, 0.8), { marginTop: 3 }]} numberOfLines={1}>{biz && route.name === 'garage' ? t('tCars') : t(LABEL[route.name] || 'tHome')}</Text>
-            {route.name === 'cart' && count > 0 ? <View style={s.badge}><Text style={s.badgeT}>{count > 99 ? '99' : count}</Text></View> : null}
-          </Pressable>
-        );
-      })}
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: S.xl, right: S.xl, bottom: tabGap(insets.bottom), alignItems: 'center' }}>
+      <Glass radius={TAB_H / 2} style={{ width: '100%', maxWidth: 420, height: TAB_H, flexDirection: 'row', padding: 4 }}>
+        {state.routes.map((route, i) => {
+          const tab = TABS[route.name];
+          if (!tab || (route.name === 'garage' && !biz && !CAR_PICKER)) return null; // no car picker for customers for now
+          const on = i === state.index, label = biz && route.name === 'garage' ? t('tCars') : t(tab.label), n = route.name === 'cart' ? count : 0;
+          const press = () => { const ev = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true }); if (!on && !ev.defaultPrevented) navigateToTab(route.key); };
+          return (
+            <Pressable key={route.key} onPress={press} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={n ? `${label}, ${n}` : label}
+              style={({ pressed }) => [round(R.full), { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1, opacity: pressed ? 0.6 : 1 }, on && { backgroundColor: T.C.fill }]}>
+              <View>
+                <Icon name={tab.icon} size={25} c={on ? 'accent' : 'label'} fill={on} fixed />
+                {n ? <View style={{ position: 'absolute', top: -5, left: 15, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: T.C.accentFill, alignItems: 'center', justifyContent: 'center' }}><Txt s="caption2" w="700" color="#FFFFFF" num style={{ fontSize: 11, lineHeight: 13 }}>{n > 99 ? '99+' : n}</Txt></View> : null}
+              </View>
+              <Txt s="caption2" w="600" numberOfLines={1} style={{ fontSize: 11, lineHeight: 13 }}>{label}</Txt>
+            </Pressable>
+          );
+        })}
+      </Glass>
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  bar: { flexDirection: 'row', backgroundColor: Platform.OS === 'web' ? 'rgba(255,255,255,0.96)' : '#FFFFFF', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line, paddingTop: 8 },
-  tab: { flex: 1, alignItems: 'center' },
-  ind: { position: 'absolute', top: -8, width: 30, height: 3, backgroundColor: C.red, transform: sk('-20deg') },
-  badge: { position: 'absolute', top: -4, left: '52%', minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.red, borderWidth: 1.5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  badgeT: { color: '#fff', fontSize: 10.5, fontWeight: '700' },
-});
